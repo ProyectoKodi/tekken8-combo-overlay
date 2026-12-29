@@ -4,11 +4,13 @@ import type { Combo } from '../types/combo'
 import { ROUTINE_ID } from '../types/combo'
 import { pushToast } from './toastStore'
 import { bannerPortrait } from '../utils/bannerAssets'
+import { HUD_KEY, defaultHudConfig, parseHudConfig, type HudConfig } from '../hud/hudLayout'
+import { pendingNewsEntries, pendingNewsNames, pendingNewsTotal } from '../../shared/pendingNews'
 
 export type ThemeColor = 'dorado' | 'azul' | 'rojo' | 'verde'
 /** Temas antiguos que se mapean a los nuevos al cargar preferencias. */
 const LEGACY_THEME: Record<string, ThemeColor> = { rosa: 'dorado' }
-export const normalizeTheme = (v: unknown): ThemeColor => LEGACY_THEME[v as string] ?? ((v as ThemeColor) in LEGACY_THEME || ['dorado', 'azul', 'rojo', 'verde'].includes(v as string) ? (v as ThemeColor) : 'dorado')
+export const normalizeTheme = (v: unknown): ThemeColor => LEGACY_THEME[v as string] ?? ((v as ThemeColor) in LEGACY_THEME || ['dorado', 'azul', 'rojo', 'verde'].includes(v as string) ? (v as ThemeColor) : 'rojo')
 
 export interface FilterState {
   activeTags: string[]
@@ -20,9 +22,73 @@ export interface FilterState {
   difficulty: '' | 'facil' | 'media' | 'dificil'
 }
 
+/** Estados de biblioteca que corresponden a los del backend Rust. */
+export type SyncStatus =
+  | 'not_loaded'
+  | 'loading_cache'
+  | 'loaded_cache'
+  | 'syncing'
+  | 'synced'
+  | 'offline'
+  | 'error'
+  | 'stale'
+
+/** Datos reales informados por el backend o derivados de la caché local. */
+export interface SyncInfo {
+  state: string
+  total: number
+  nuevos: number
+  pages: number
+  characters: number
+  truncated: boolean
+  failed: string[]
+  alreadyRunning: boolean
+  lastSyncAt: number | null
+  cachedCharacterCount: number
+  combosAvailable: number
+  /** Progreso real informado por el evento sync-progress (páginas procesadas). */
+  currentPage: number
+  maxPages: number
+  currentUrl: string | null
+}
+
+const emptySyncInfo: SyncInfo = {
+  state: 'not_loaded',
+  total: 0,
+  nuevos: 0,
+  pages: 0,
+  characters: 0,
+  truncated: false,
+  failed: [],
+  alreadyRunning: false,
+  lastSyncAt: null,
+  cachedCharacterCount: 0,
+  combosAvailable: 0,
+  currentPage: 0,
+  maxPages: 0,
+  currentUrl: null,
+}
+
+/** Un único guard de sincronización para toda la app (incluye StrictMode). */
+let syncInFlight = false
+
+const SYNC_CACHE_TTL_MS = 24 * 60 * 60 * 1000
+
+function mapSyncState(state: string, hasLocalData: boolean): SyncStatus {
+  if (state === 'synced') return 'synced'
+  if (state === 'stale' || state === 'syncing') return state
+  if (state === 'error') return 'error'
+  return hasLocalData ? 'loaded_cache' : 'not_loaded'
+}
+
 interface OverlayStore {
   selectedCharacter: string | null
+  /** Último personaje abierto; sobrevive a "Volver" para que el selector siga en él. */
+  lastViewedCharacter: string | null
   setCharacter: (name: string) => void
+  // Modo del selector de personajes (Completo/Compacto): vive aquí para el botón de la barra superior
+  selectorMode: 'fullscreen' | 'compact'
+  setSelectorMode: (mode: 'fullscreen' | 'compact') => void
   clearCharacter: () => void
   loadRoutine: () => Promise<void>
   combos: Combo[]
@@ -66,12 +132,26 @@ interface OverlayStore {
   setClickThrough: (val: boolean) => void
   /** Carga las preferencias (tema, idioma, recientes, ficha de rango) desde el main. */
   initPrefs: () => Promise<void>
+  /** Estado visual de la biblioteca de combos (F4.6.9). */
+  syncStatus: SyncStatus
+  syncInfo: SyncInfo
+  /** Sincroniza una sola vez; los clics repetidos no lanzan descargas. */
+  syncLibrary: () => Promise<void>
+  /** Actualiza el progreso real recibido desde el evento sync-progress. */
+  setSyncProgress: (done: number, total: number, current: string | null) => void
+  /** Refresca fecha/cantidades desde la caché local sin tocar la red. */
+  refreshSyncStatus: () => Promise<void>
   /** Escala global de la UI: 0.9 | 1 | 1.25 */
   uiScale: number
   setUiScale: (scale: number) => void
   /** URL del fondo propio del banner (o vacío si no se eligió). */
   customBannerUrl: string
   setCustomBannerUrl: (url: string) => void
+  /** F4.19-B: fija la imagen propia solo en memoria (la persiste Rust aparte). */
+  setCustomBannerUrlLocal: (url: string) => void
+  /** F4.19-B: retrato propio del jugador (o vacío si no se eligió). */
+  customPortraitUrl: string
+  setCustomPortraitUrl: (url: string) => void
   /** Botones de acción de las tarjetas siempre visibles (vs. hover). */
   alwaysShowActions: boolean
   setAlwaysShowActions: (v: boolean) => void
@@ -90,6 +170,14 @@ interface OverlayStore {
   /** Buscador global (Ctrl+F) abierto. */
   showGlobalSearch: boolean
   setShowGlobalSearch: (v: boolean) => void
+  /** F4.24-F4.29: herramienta activa en lugar del navegador de combos. */
+  activeView: 'combos' | 'framedata' | 'punishment' | 'matchup' | 'voice'
+  setActiveView: (v: 'combos' | 'framedata' | 'punishment' | 'matchup' | 'voice') => void
+  /** F4.28: disposición modular del HUD (clave propia versionada). */
+  hudConfig: HudConfig
+  setHudConfig: (config: HudConfig) => void
+  showHudSettings: boolean
+  setShowHudSettings: (v: boolean) => void
   isCompactMode: boolean
   toggleCompactMode: () => void
   isTournamentMode: boolean
@@ -109,7 +197,47 @@ const defaultFilters: FilterState = { activeTags: [], sort: 'default', searchQue
 /** El tema es una paleta completa (acento + fondo) definida en globals.css. */
 const applyTheme = (color: ThemeColor) => { document.documentElement.dataset.theme = color }
 /** Escala global de la UI: se aplica con el zoom nativo de Chromium vía IPC. */
-const applyUiScale = (scale: number) => { window.electronAPI.applyUiScale(scale).catch(() => {}) }
+/** Rango visible definido por la UI (0.9 = 90%, 1.25 = 125%). */
+// shortcut: escala fija al 100 % (selector retirado; el zoom guardado al 125 % se ignora), reactivar si vuelve el selector
+const normalizeUiScale = (_scale: number): number => 1
+
+/**
+ * Aplica el zoom real al documento. `style.zoom` es el
+ * mecanismo de Chromium/WebView2 ya disponible: no crea una segunda escala CSS
+ * ni modifica tamaños individuales de componentes.
+ * La persistencia de `uiScale` es responsabilidad de `setUiScale` mediante `persistPreference`.
+ */
+const applyUiScale = (scale: number): void => {
+  const value = normalizeUiScale(scale)
+  window.electronAPI
+    .applyUiScale(value)
+    .then(() => {
+      document.documentElement.style.zoom = String(value)
+    })
+    .catch((error: unknown) => console.error('[prefs] no se pudo aplicar la escala UI:', error))
+}
+
+/**
+ * Persistencia optimista con reversión segura (F4.6.7).
+ *
+ * Guarda el valor anterior, aplica el nuevo de forma provisional y, si Rust
+ * rechaza la escritura, solo revierte cuando el estado sigue siendo exactamente
+ * el valor optimista. Así un cambio más reciente no se sobrescribe por un fallo
+ * tardío de una operación anterior. El error se registra, nunca se silencia.
+ */
+function persistPreference<T>(
+  key: string,
+  value: T,
+  read: () => T,
+  write: (value: T) => void,
+): void {
+  const previous = read()
+  write(value)
+  window.electronAPI.setUserPref(key, value).catch((error: unknown) => {
+    if (Object.is(read(), value)) write(previous)
+    console.error(`[prefs] no se pudo persistir "${key}":`, error)
+  })
+}
 
 /** Claves legacy de localStorage que migraron al proceso main (user-prefs). */
 const LEGACY_KEYS = ['t8_theme', 't8_lang', 't8_tekken_id', 't8_recent_combos', 't8_rank_data'] as const
@@ -129,13 +257,20 @@ function readLegacyPrefs(): Record<string, unknown> {
 /** Identificador especial de la vista "Mi rutina" (favoritos de todos). */
 export const useOverlayStore = create<OverlayStore>((set, get) => {
   return {
-    selectedCharacter: null, setCharacter: (name) => {
-      window.electronAPI.setUserPref('lastCharacter', name).catch(() => {})
-      if (name === ROUTINE_ID) { set({ selectedCharacter: ROUTINE_ID, combos: [], error: null, filters: defaultFilters, showOnlyRecent: false }); get().loadRoutine(); return }
-      set({ selectedCharacter: name, combos: [], error: null, filters: defaultFilters, showOnlyRecent: false }); get().loadCombos(name)
+    selectorMode: 'fullscreen', setSelectorMode: (mode) => set({ selectorMode: mode }),
+    selectedCharacter: null, lastViewedCharacter: null, setCharacter: (name) => {
+      // La navegación ya ocurrió: no hay estado local que revertir con seguridad.
+      window.electronAPI.setUserPref('lastCharacter', name).catch((error: unknown) => {
+        console.error('[prefs] no se pudo persistir "lastCharacter":', error)
+      })
+      if (name === ROUTINE_ID) { set({ selectedCharacter: ROUTINE_ID, lastViewedCharacter: name, combos: [], error: null, filters: defaultFilters, showOnlyRecent: false }); get().loadRoutine(); return }
+      set({ selectedCharacter: name, lastViewedCharacter: name, combos: [], error: null, filters: defaultFilters, showOnlyRecent: false }); get().loadCombos(name)
     }, clearCharacter: () => set({ selectedCharacter: null, combos: [], error: null, showOnlyRecent: false }),
     combos: [], loading: false, error: null, fromCache: false, fetchedAt: null,
     loadCombos: async (character) => {
+      // Protección contra respuestas asíncronas obsoletas:
+      // Si el personaje seleccionado cambió desde que empezó esta carga, la ignoramos.
+      if (get().selectedCharacter !== character) return;
       set({ loading: true, error: null })
       try {
         const result = await window.electronAPI.fetchCombos(character);
@@ -173,29 +308,26 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
     toggleEditingLayout: () => set((s) => ({ isEditingLayout: !s.isEditingLayout })),
 
     tekkenId: '',
-    setTekkenId: (id) => { set({ tekkenId: id }); window.electronAPI.setUserPref('tekkenId', id).catch(() => {}) },
+    setTekkenId: (id) => { persistPreference('tekkenId', id, () => get().tekkenId, (v) => set({ tekkenId: v })) },
     rankData: null,
-    setRankData: (data) => { set({ rankData: data }); window.electronAPI.setUserPref('rankData', data).catch(() => {}) },
+    setRankData: (data) => { persistPreference('rankData', data, () => get().rankData, (v) => set({ rankData: v })) },
     incrementWin: () => {
-        const s = get();
-        if (!s.rankData) return;
-        const newData = { ...s.rankData, wins: (s.rankData.wins || 0) + 1 };
-        set({ rankData: newData });
-        window.electronAPI.setUserPref('rankData', newData).catch(() => {});
+        const previous = get().rankData;
+        if (!previous) return;
+        const newData = { ...previous, wins: (previous.wins || 0) + 1 };
+        persistPreference('rankData', newData, () => get().rankData, (v) => set({ rankData: v }));
     },
     incrementLoss: () => {
-        const s = get();
-        if (!s.rankData) return;
-        const newData = { ...s.rankData, losses: (s.rankData.losses || 0) + 1 };
-        set({ rankData: newData });
-        window.electronAPI.setUserPref('rankData', newData).catch(() => {});
+        const previous = get().rankData;
+        if (!previous) return;
+        const newData = { ...previous, losses: (previous.losses || 0) + 1 };
+        persistPreference('rankData', newData, () => get().rankData, (v) => set({ rankData: v }));
     },
     resetSession: () => {
-        const s = get();
-        if (!s.rankData) return;
-        const newData = { ...s.rankData, wins: 0, losses: 0 };
-        set({ rankData: newData });
-        window.electronAPI.setUserPref('rankData', newData).catch(() => {});
+        const previous = get().rankData;
+        if (!previous) return;
+        const newData = { ...previous, wins: 0, losses: 0 };
+        persistPreference('rankData', newData, () => get().rankData, (v) => set({ rankData: v }));
     },
 
     filters: defaultFilters, setFilter: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })), toggleTag: (tag) => set((s) => { const active = s.filters.activeTags; const next = active.includes(tag) ? active.filter((t) => t !== tag) : [...active, tag]; return { filters: { ...s.filters, activeTags: next } } }), clearFilters: () => set({ filters: defaultFilters }),
@@ -220,32 +352,181 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
     isLearned: (id) => get().learnedIds.has(id),
     toggleLearned: async (id) => { const learned = await window.electronAPI.toggleLearned(id); set(state => { const next = new Set(state.learnedIds); if (learned) next.add(id); else next.delete(id); return { learnedIds: next } }) },
     opacity: 1, setOpacity: (v) => { set({ opacity: v }); window.electronAPI.setOpacity(v) },
-    recentCombos: [], showOnlyRecent: false, setShowOnlyRecent: (val) => set({ showOnlyRecent: val }), addRecentCombo: (combo) => { set((s) => { const filtered = s.recentCombos.filter(c => c.id !== combo.id); const newRecent = [combo, ...filtered].slice(0, 10); window.electronAPI.setUserPref('recentCombos', newRecent).catch(() => {}); return { recentCombos: newRecent } }) },
-    isFocusMode: false, toggleFocusMode: () => set((s) => ({ isFocusMode: !s.isFocusMode })), themeColor: 'dorado', setThemeColor: (color) => { applyTheme(color); set({ themeColor: color }); window.electronAPI.setUserPref('theme', color).catch(() => {}) }, dynamicCharacters: null, loadDynamicCharacters: async () => { try { const chars = await window.electronAPI.getDynamicCharacters(); if (chars && Object.keys(chars).length > 0) set({ dynamicCharacters: chars }) } catch (e) {} }, language: 'es' as Language, setLanguage: (lang) => { set({ language: lang }); window.electronAPI.setUserPref('language', lang).catch(() => {}) }, t: (path, params) => getTranslation(get().language, path, params),
+    recentCombos: [], showOnlyRecent: false, setShowOnlyRecent: (val) => set({ showOnlyRecent: val }), addRecentCombo: (combo) => { const previous = get().recentCombos; const filtered = previous.filter(c => c.id !== combo.id); const newRecent = [combo, ...filtered].slice(0, 10); persistPreference('recentCombos', newRecent, () => get().recentCombos, (v) => set({ recentCombos: v })) },
+    isFocusMode: false, toggleFocusMode: () => set((s) => ({ isFocusMode: !s.isFocusMode })), themeColor: 'rojo', setThemeColor: (color) => { persistPreference('theme', color, () => get().themeColor, (v) => { applyTheme(v); set({ themeColor: v }) }) }, dynamicCharacters: null, loadDynamicCharacters: async () => { try { const chars = await window.electronAPI.getDynamicCharacters(); if (chars && Object.keys(chars).length > 0) set({ dynamicCharacters: chars }) } catch (e) {} }, language: 'es' as Language, setLanguage: (lang) => { persistPreference('language', lang, () => get().language, (v) => set({ language: v, t: (path, params) => getTranslation(v, path, params) })) }, t: (path, params) => getTranslation(get().language, path, params),
 
     isClickThrough: false,
     toggleClickThrough: () => { window.electronAPI.toggleClickThrough() },
     setClickThrough: (val: boolean) => set({ isClickThrough: val }),
 
-    isCompactMode: false, toggleCompactMode: () => set((s) => ({ isCompactMode: !s.isCompactMode })),
+    isCompactMode: false, toggleCompactMode: () => {
+      const next = !get().isCompactMode
+      set({ isCompactMode: next })
+      window.electronAPI.setMainWindowSize(next)
+    },
     isTournamentMode: false, toggleTournamentMode: () => set((s) => ({ isTournamentMode: !s.isTournamentMode })),
     isStreamerMode: false, toggleStreamerMode: () => set((s) => ({ isStreamerMode: !s.isStreamerMode })),
   uiScale: 1,
   customBannerUrl: '',
-  setCustomBannerUrl: (url) => { set({ customBannerUrl: url }); window.electronAPI.setUserPref('customBannerUrl', url).catch(() => {}) },
+  setCustomBannerUrl: (url) => { persistPreference('customBannerUrl', url, () => get().customBannerUrl, (v) => set({ customBannerUrl: v })) },
+  // F4.19-B: las imágenes propias se guardan en un archivo aparte (Rust), así que
+  // aquí solo se actualiza el estado: nunca se escriben data URLs en user-prefs.
+  setCustomBannerUrlLocal: (url) => set({ customBannerUrl: url }),
+  customPortraitUrl: '',
+  setCustomPortraitUrl: (url) => set({ customPortraitUrl: url }),
   alwaysShowActions: false,
-  setAlwaysShowActions: (v) => { set({ alwaysShowActions: v }); window.electronAPI.setUserPref('alwaysShowActions', v).catch(() => {}) },
+  setAlwaysShowActions: (v) => { persistPreference('alwaysShowActions', v, () => get().alwaysShowActions, (value) => set({ alwaysShowActions: value })) },
   restoreLastView: true,
-  setRestoreLastView: (v) => { set({ restoreLastView: v }); window.electronAPI.setUserPref('restoreLastView', v).catch(() => {}) },
+  setRestoreLastView: (v) => { persistPreference('restoreLastView', v, () => get().restoreLastView, (value) => set({ restoreLastView: value })) },
   oled: false,
-  setOled: (v) => { set({ oled: v }); document.documentElement.classList.toggle('oled', v); window.electronAPI.setUserPref('oled', v).catch(() => {}) },
+  setOled: (v) => { persistPreference('oled', v, () => get().oled, (value) => { set({ oled: value }); document.documentElement.classList.toggle('oled', value) }) },
   compactList: false,
-  setCompactList: (v) => { set({ compactList: v }); window.electronAPI.setUserPref('compactList', v).catch(() => {}) },
+  setCompactList: (v) => { persistPreference('compactList', v, () => get().compactList, (value) => set({ compactList: value })) },
   soundFeedback: false,
-  setSoundFeedback: (v) => { set({ soundFeedback: v }); window.electronAPI.setUserPref('soundFeedback', v).catch(() => {}) },
+  setSoundFeedback: (v) => { persistPreference('soundFeedback', v, () => get().soundFeedback, (value) => set({ soundFeedback: value })) },
   showGlobalSearch: false,
   setShowGlobalSearch: (v) => set({ showGlobalSearch: v }),
-  setUiScale: (scale) => { applyUiScale(scale); set({ uiScale: scale }); window.electronAPI.setUserPref('uiScale', scale).catch(() => {}) },
+  // F4.24/F4.25: estado de vista puro; no se persiste ni toca el perfil.
+  activeView: 'combos',
+  setActiveView: (v) => set({ activeView: v }),
+  // F4.28: el HUD se carga al crear el store y se guarda en su propia clave.
+  hudConfig: (() => { try { return parseHudConfig(localStorage.getItem(HUD_KEY)) } catch { return defaultHudConfig() } })(),
+  setHudConfig: (config) => {
+    set({ hudConfig: config })
+    try {
+      localStorage.setItem(HUD_KEY, JSON.stringify(config))
+    } catch (error) {
+      console.error('[hud] no se pudo guardar la disposición:', error)
+    }
+  },
+  showHudSettings: false,
+  setShowHudSettings: (v) => set({ showHudSettings: v }),
+  setUiScale: (scale) => { const value = normalizeUiScale(scale); applyUiScale(value); persistPreference('uiScale', value, () => get().uiScale, (v) => set({ uiScale: v })) },
+
+  // --- Estado de sincronización de la biblioteca (F4.6.9) ---
+  syncStatus: 'not_loaded',
+  syncInfo: emptySyncInfo,
+
+  setSyncProgress: (done, total, current) => {
+    // Un evento de progreso nunca cambia el estado terminal: solo informa.
+    if (get().syncStatus !== 'syncing') return
+    set((state) => ({
+      syncInfo: {
+        ...state.syncInfo,
+        // Monotónico: los eventos atrasados no hacen retroceder el progreso.
+        currentPage: Math.max(state.syncInfo.currentPage, done),
+        pages: Math.max(state.syncInfo.pages, done),
+        maxPages: total > 0 ? total : state.syncInfo.maxPages,
+        currentUrl: current ?? state.syncInfo.currentUrl,
+      },
+    }))
+  },
+
+  refreshSyncStatus: async () => {
+    try {
+      const freshness = await window.electronAPI.getCacheFreshness()
+      const values = Object.values(freshness)
+      const last = values.length > 0 ? Math.max(...values) : null
+      const stale = last !== null && Date.now() - last > SYNC_CACHE_TTL_MS
+      set((state) => ({
+        syncInfo: {
+          ...state.syncInfo,
+          lastSyncAt: last,
+          cachedCharacterCount: values.length,
+          combosAvailable: state.combos.length,
+        },
+        // No sobrescriban el resultado de una sincronización real ni un error.
+        syncStatus: ['syncing', 'synced', 'stale', 'error', 'offline'].includes(state.syncStatus)
+          ? state.syncStatus
+          : values.length === 0
+            ? 'not_loaded'
+            : stale
+              ? 'stale'
+              : 'loaded_cache',
+      }))
+    } catch (error) {
+      console.error('[sync] no se pudo leer el estado de la caché:', error)
+    }
+  },
+
+  syncLibrary: async () => {
+    if (syncInFlight) return
+    syncInFlight = true
+    set((state) => ({
+      syncStatus: 'syncing',
+      syncInfo: {
+        ...state.syncInfo,
+        state: 'syncing',
+        alreadyRunning: false,
+        failed: [],
+        truncated: false,
+        total: 0,
+        nuevos: 0,
+        pages: 0,
+        characters: 0,
+        currentPage: 0,
+        maxPages: 0,
+        currentUrl: null,
+      },
+    }))
+
+    try {
+      const result = await window.electronAPI.syncAllCharacters()
+      if (result.alreadyRunning) {
+        set((state) => ({
+          syncStatus: 'syncing',
+          syncInfo: { ...state.syncInfo, state: 'syncing', alreadyRunning: true },
+        }))
+        return
+      }
+
+      const state = mapSyncState(result.state ?? '', get().syncInfo.cachedCharacterCount > 0)
+      const finalStatus = result.truncated ? 'stale' : state
+      set({
+        syncStatus: finalStatus,
+        syncInfo: {
+          state: result.state ?? '',
+          total: result.total ?? 0,
+          nuevos: result.nuevos ?? 0,
+          pages: result.pages ?? 0,
+          characters: result.characters ?? 0,
+          truncated: result.truncated ?? false,
+          failed: result.failed ?? [],
+          alreadyRunning: false,
+          lastSyncAt: get().syncInfo.lastSyncAt,
+          cachedCharacterCount: get().syncInfo.cachedCharacterCount,
+          combosAvailable: get().combos.length,
+          currentPage: result.pages ?? 0,
+          maxPages: 0,
+          currentUrl: null,
+        },
+      })
+
+      if (finalStatus === 'synced' && result.nuevos > 0) {
+        const character = get().selectedCharacter
+        if (character) await get().loadCombos(character)
+      }
+      await get().refreshSyncStatus()
+    } catch (error) {
+      const detail = String(error)
+      const offline =
+        detail.includes('NETWORK_TIMEOUT') ||
+        detail.includes('CONNECT_FAILED') ||
+        detail.includes('NETWORK_ERROR')
+      console.error('[sync] error de sincronización:', error)
+      set((current) => ({
+        syncStatus: offline ? 'offline' : 'error',
+        syncInfo: {
+          ...current.syncInfo,
+          state: offline ? 'offline' : 'error',
+          failed: [detail],
+          alreadyRunning: false,
+        },
+      }))
+    } finally {
+      syncInFlight = false
+    }
+  },
 
   /**
    * Carga las preferencias desde el proceso main. Si todavía hay valores en
@@ -278,22 +559,34 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
         soundFeedback: !!prefs.soundFeedback,
       })
       document.documentElement.classList.toggle('oled', !!prefs.oled)
-      applyUiScale(Math.min(typeof prefs.uiScale === 'number' ? prefs.uiScale : 1, 1.25))
+      applyUiScale(normalizeUiScale(typeof prefs.uiScale === 'number' ? prefs.uiScale : 1))
+      // F4.19-B: imágenes propias guardadas por Rust en archivos aparte.
+      try {
+        const [banner, portrait] = await Promise.all([
+          window.electronAPI.getCustomImage('banner'),
+          window.electronAPI.getCustomImage('portrait'),
+        ])
+        set({ customBannerUrl: banner || '', customPortraitUrl: portrait || '' })
+      } catch (error) {
+        console.error('[initPrefs] no se pudieron cargar las imágenes propias:', error)
+      }
       // Abrir en la última vista (personaje o rutina) si el ajuste lo permite
       if (prefs.restoreLastView !== false && typeof prefs.lastCharacter === 'string' && prefs.lastCharacter) {
         get().setCharacter(prefs.lastCharacter)
       }
-      // Aviso agregado de combos nuevos detectados en el Sync y aún sin revisar
+      // Aviso agregado de combos nuevos detectados en el Sync y aún sin revisar.
+      // M1-A: el backend entrega `pendingNews` y lo marca consumido en la misma
+      // llamada; los conteos a 0 no vuelven a avisar en el siguiente arranque.
       try {
         const news = await window.electronAPI.getPendingNews()
-        const entries = Object.entries(news ?? {}).filter(([, n]) => (n as number) > 0)
+        const entries = pendingNewsEntries(news)
         if (entries.length > 0) {
-          const count = entries.reduce((s, [, n]) => s + (n as number), 0)
-          const names = entries.slice(0, 3).map(([c]) => c).join(', ') + (entries.length > 3 ? ` +${entries.length - 3}` : '')
+          const count = pendingNewsTotal(entries)
+          const names = pendingNewsNames(entries)
           // Retratos de los primeros personajes con noticias
           const portraits = entries
             .slice(0, 3)
-            .map(([c]) => bannerPortrait(c))
+            .map((entry) => bannerPortrait(entry.character))
             .filter(Boolean) as string[]
           pushToast(
             getTranslation(get().language, 'toasts.pending_news', { count, names }),
@@ -302,7 +595,7 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
             portraits,
             // Clic → abre el primer personaje con noticias; si su caché expiró,
             // el propio fetch re-sincroniza y muestra los nuevos con badge
-            () => { const first = entries[0]?.[0]; if (first) get().setCharacter(first) },
+            () => { const first = entries[0]?.character; if (first) get().setCharacter(first) },
           )
         }
       } catch { /* sin aviso si falla */ }

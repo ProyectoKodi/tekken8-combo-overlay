@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { pushToast } from '../store/toastStore'
 import { playDing } from '../utils/sound'
+import Icon from './ui/Icon'
+import UpdateChecker from './UpdateChecker'
+import WebView2Info from './WebView2Info'
+import InstallerIntegrity from './InstallerIntegrity'
 
 /** Acciones reasignables y sus descripciones (reutilizan help.hotkey_*). */
 const ACTIONS: Array<{ id: string; descKey: string }> = [
@@ -77,17 +81,20 @@ export default function HelpModal({ onClose }: { onClose: () => void }) {
   const t = useOverlayStore((s) => s.t)
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4 no-drag backdrop-blur-sm animate-fadeIn" onClick={onClose}>
-      <div className="bg-[#12121a] border border-white/10 rounded-xl w-full max-w-md shadow-2xl max-h-[calc(100vh-2rem)] flex flex-col" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 no-drag backdrop-blur-sm animate-fadeIn" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={t('help.title')} className="flex max-h-[calc(100vh-2rem)] w-full max-w-md flex-col rounded-t8-lg border border-t8-border-hi bg-t8-graphite shadow-t8-panel" onClick={(e) => e.stopPropagation()}>
 
-        <div className="flex items-center justify-between border-b border-white/10 pb-2 px-5 pt-4 flex-shrink-0">
-          <h2 className="text-sm font-hud font-bold text-overlay-accent uppercase tracking-wider">
+        <div className="flex flex-shrink-0 items-center justify-between border-b border-t8-border px-5 py-3">
+          <h2 className="flex items-center gap-1.5 font-hud text-sm font-bold uppercase tracking-wider text-t8-red">
+            <span className="inline-block h-3 w-[3px] rounded-full bg-t8-red" />
             {t('help.title')}
           </h2>
-          <button onClick={onClose} className="text-white/40 hover:text-white text-lg leading-none">✕</button>
+          <button onClick={onClose} className="cursor-pointer rounded p-0.5 text-t8-text-2 transition-colors hover:bg-white/10 hover:text-t8-text" aria-label={t('tips.close_window')}>
+            <Icon name="close" size={14} />
+          </button>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll px-5 py-4 space-y-4 text-xs font-hud text-white/80">
+        <div className="custom-scroll min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 font-hud text-xs text-t8-text/80">
 
           {/* SECCIÓN ATAJOS (reasignables) */}
           <div>
@@ -150,30 +157,26 @@ function DiscordSection() {
   }
 
   const statusLabel = status === 'connected'
-    ? '🟢 Conectado'
+    ? t('ui.discord_status_connected')
     : status === 'not-running'
-      ? '⚪ Discord no está en ejecución'
-      : '⚫ Sin Client ID'
+      ? t('ui.discord_status_not_running')
+      : t('ui.discord_no_client_id')
 
   return (
     <div>
       <h3 className="text-[11px] font-bold text-sky-400 mb-1.5">🎮 Discord Rich Presence</h3>
       <p className="text-[10px] text-white/50 leading-snug mb-2">
-        Ya está preconfigurado con la aplicación oficial del overlay: abre un combo en
-        práctica y Discord mostrará personaje, rango y progreso automáticamente.
-        Para la imagen del personaje y el emblema se usan los assets de la aplicación
-        oficial. Solo si quieres probar con tu propia aplicación, pega aquí su Client ID
-        (discord.com/developers → tu app → Application ID) y pulsa Guardar.
+        {t('ui.discord_help')}
       </p>
       <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
         <input
           type="text"
           value={clientId}
           onChange={(e) => setClientId(e.target.value)}
-          placeholder="Client ID de la aplicación…"
+          placeholder={t('ui.discord_client_placeholder')}
           className="flex-1 bg-black/40 border border-white/20 rounded px-2 py-1 text-[10px] font-mono text-white outline-none focus:border-overlay-accent"
         />
-        <button onClick={save} className="text-[10px] px-2 py-1 bg-overlay-accent/20 text-overlay-accent rounded hover:bg-overlay-accent/30 font-bold">Guardar</button>
+        <button onClick={save} className="text-[10px] px-2 py-1 bg-overlay-accent/20 text-overlay-accent rounded hover:bg-overlay-accent/30 font-bold">{t('actions.save')}</button>
       </div>
       <p className="mt-1 text-[9px] text-white/40">{statusLabel}</p>
     </div>
@@ -277,6 +280,9 @@ function SettingsSection() {
           <span className={`${dot} ${soundFeedback ? 'left-[18px]' : 'left-0.5'}`} />
         </button>
       </div>
+      <UpdateChecker />
+      <WebView2Info />
+      <InstallerIntegrity />
     </div>
   )
 }

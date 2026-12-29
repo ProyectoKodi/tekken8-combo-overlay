@@ -1,12 +1,14 @@
+import { useOverlayStore } from '../store/overlayStore'
 import { useToastStore, type ToastType } from '../store/toastStore'
+import Icon, { type IconName } from './ui/Icon'
 
-const ICONS: Record<ToastType, string> = { ok: '✅', warn: '⚠️', error: '❌', info: 'ℹ️' }
+const ICONS: Record<ToastType, IconName> = { ok: 'check', warn: 'help', error: 'close', info: 'chat' }
 
-const STYLE: Record<ToastType, string> = {
-  ok: 'bg-emerald-950/90 border-emerald-500/30',
-  warn: 'bg-amber-950/90 border-amber-500/40',
-  error: 'bg-rose-950/90 border-rose-500/40',
-  info: 'bg-zinc-900/95 border-white/15',
+const TONE: Record<ToastType, { border: string; icon: string }> = {
+  ok: { border: 'border-t8-success/40 bg-t8-graphite/95', icon: 'text-t8-success' },
+  warn: { border: 'border-t8-warning/40 bg-t8-graphite/95', icon: 'text-t8-warning' },
+  error: { border: 'border-t8-error/40 bg-t8-graphite/95', icon: 'text-t8-error' },
+  info: { border: 'border-t8-info/30 bg-t8-graphite/95', icon: 'text-t8-info' },
 }
 
 /**
@@ -15,23 +17,23 @@ const STYLE: Record<ToastType, string> = {
  * Un clic descarta el toast manualmente.
  */
 export default function Toasts() {
+  const t = useOverlayStore((s) => s.t)
   const toasts = useToastStore((s) => s.toasts)
   const remove = useToastStore((s) => s.remove)
 
   return (
-    <div className="fixed bottom-3 right-3 z-[100] flex flex-col items-end gap-2 pointer-events-none">
+    <div className="pointer-events-none fixed bottom-3 right-3 z-[100] flex flex-col items-end gap-2">
       {toasts.map((toast) => {
         const featured = !!toast.images?.length
+        const tone = TONE[toast.type]
         return (
           <button
             key={toast.id}
             onClick={() => { remove(toast.id); toast.action?.() }}
-            className={`toast pointer-events-auto text-left font-hud rounded-xl border shadow-2xl flex items-center cursor-pointer hover:brightness-110 transition-all ${
-              featured
-                ? 'max-w-[360px] pl-2 pr-4 py-2 gap-3'
-                : 'max-w-[280px] text-[10px] px-3 py-2 gap-2'
-            } ${STYLE[toast.type]}`}
-            title={toast.action ? 'Ver los combos nuevos' : 'Descartar'}
+            className={`toast pointer-events-auto flex cursor-pointer items-center rounded-t8 border text-left font-hud shadow-t8-panel transition-all hover:brightness-110 ${
+              featured ? 'max-w-[360px] gap-3 py-2 pl-2 pr-4' : 'max-w-[280px] gap-2 px-3 py-2 text-[11px]'
+            } ${tone.border}`}
+            title={toast.action ? t('ui.view_new_combos') : t('ui.dismiss')}
           >
             {featured ? (
               <>
@@ -42,16 +44,16 @@ export default function Toasts() {
                       src={img}
                       alt=""
                       draggable={false}
-                      className="w-14 h-14 rounded-xl object-cover object-top border-2 border-white/20 shadow-lg"
+                      className="h-14 w-14 rounded-t8 border-2 border-t8-border-hi object-cover object-top shadow-lg"
                     />
                   ))}
                 </div>
-                <span className="text-[11px] font-bold text-white/90 leading-snug">{toast.message}</span>
+                <span className="text-[11px] font-bold leading-snug text-t8-text">{toast.message}</span>
               </>
             ) : (
               <>
-                <span className="flex-shrink-0">{ICONS[toast.type]}</span>
-                <span className="text-white/85 leading-snug">{toast.message}</span>
+                <Icon name={ICONS[toast.type]} size={12} className={`flex-shrink-0 ${tone.icon}`} />
+                <span className="leading-snug text-t8-text/90">{toast.message}</span>
               </>
             )}
           </button>

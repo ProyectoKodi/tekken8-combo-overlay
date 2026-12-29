@@ -1,226 +1,131 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
-import { CHARACTER_NAMES } from '../types/combo'
+import { pushToast } from '../store/toastStore'
 import type { RankData } from '../types/rank'
 import { DEFAULT_PROFILE } from '../types/rank'
 import { TEKKEN_RANKS } from '../utils/bannerLookup'
-import { BACKGROUND_OPTIONS } from '../utils/bannerAssets'
 import PlayerBanner from './PlayerBanner'
+import ProfileEditor from './ProfileEditor'
+import Icon from './ui/Icon'
+import Button from './ui/Button'
+import ProgressBar from './ui/ProgressBar'
 
 const RANGOS = TEKKEN_RANKS
 
-const PERSONAJES = CHARACTER_NAMES
-
 const RankTracker: React.FC = () => {
-  const tekkenId = useOverlayStore((s) => s.tekkenId)
-  const setTekkenId = useOverlayStore((s) => s.setTekkenId)
   const rankData = useOverlayStore((s) => s.rankData)
   const setRankData = useOverlayStore((s) => s.setRankData)
   const t = useOverlayStore((s) => s.t)
-  const [isEditing, setIsEditing] = useState(false)
-  const bgRowRef = useRef<HTMLDivElement>(null)
-  const [formData, setFormData] = useState(rankData || {
-    playerName: '',
-    tekkenIdCode: '',
-    rank: 'Beginner',
-    points: '0',
-    glicko: '',
-    prowess: '',
-    region: '',
-    mainChar: 'Heihachi',
-    wins: 0,
-    losses: 0,
-    platform: 'Steam',
-    language: 'Spanish (Español)',
-    message: '',
-    lastSeen: 'hace unos momentos'
-  })
+  const [showRankDetails, setShowRankDetails] = useState(false)
+  // F4.19-B: editor del Perfil del jugador (componente independiente).
+  const [showProfile, setShowProfile] = useState(false)
+  // Copia local para edición: no se persiste hasta pulsar Guardar
+  const [editData, setEditData] = useState<Partial<RankData> | null>(null)
 
-  // La fila de fondos hace scroll horizontal con la rueda del mouse
-  useEffect(() => {
-    const el = bgRowRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent) => {
-      if (e.deltaY === 0) return
-      e.preventDefault()
-      el.scrollLeft += e.deltaY
+  const openEditor = () => {
+    setEditData(rankData ? { ...rankData } : { ...DEFAULT_PROFILE })
+    setShowRankDetails(true)
+  }
+
+  const cancelEdit = () => {
+    setEditData(null)
+    setShowRankDetails(false)
+  }
+
+  const wins = Number(rankData?.wins ?? 0)
+  const losses = Number(rankData?.losses ?? 0)
+  const total = wins + losses
+  const winRate = total > 0 ? Math.round((wins / total) * 100) : 0
+
+  const updateEditData = (partial: Partial<RankData>) => {
+    setEditData((prev) => ({ ...(prev ?? rankData ?? DEFAULT_PROFILE), ...partial }))
+  }
+
+  const saveEdit = () => {
+    const data = editData ?? rankData
+    if (!data) { setShowRankDetails(false); return }
+    const wins = Number(data.wins ?? 0)
+    const losses = Number(data.losses ?? 0)
+    if (!Number.isFinite(wins) || !Number.isFinite(losses) || wins < 0 || losses < 0) {
+      pushToast(t('toasts.invalid_rank_data'), 'error', 5000)
+      return
     }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  }, [isEditing])
-
-  useEffect(() => {
-    if (rankData) setFormData(rankData)
-  }, [rankData])
-
-  const handleSave = () => {    setTekkenId(formData.playerName)
-    setRankData(formData)
-    setIsEditing(false)
+    setRankData({ ...data, wins, losses } as RankData)
+    setEditData(null)
+    setShowRankDetails(false)
   }
 
-  const handleClear = () => {
-    setRankData(null)
-    setFormData({
-      playerName: '', tekkenIdCode: '', rank: 'Beginner', points: '0', glicko: '', prowess: '', region: '', mainChar: 'Heihachi', wins: 0, losses: 0, platform: 'Steam', language: 'Spanish (Español)', message: '', lastSeen: 'hace unos momentos'
-    })
-    setIsEditing(false)
-  }
+  const formData = editData ?? rankData
+  const fieldStyle = 'w-full rounded-t8 border border-t8-border bg-t8-carbon px-2 py-1 font-hud text-xs text-t8-text outline-none transition-colors focus:border-t8-red'
 
-  // Función para abrir la web de ewgf.gg (usando el navegador por defecto o ventana flotante)
-  const openEwgfProfile = () => {
-    // Si el usuario ya tiene un Tekken ID, podemos intentar buscar directamente
-    const query = formData.tekkenIdCode || formData.playerName
-    const url = query 
-      ? `https://ewgf.gg/search?q=${encodeURIComponent(query)}` 
-      : 'https://ewgf.gg'
-    
-    // Usamos window.open (abrirá en el navegador por defecto)
-    // Si prefieres ventana flotante, tendrías que configurar un IPC
-    window.open(url, '_blank')
-  }
+  // F4.20-E: el banner del perfil vuelve a la ventana principal. Se alimenta del
+  // mismo `rankData` del store que guarda el editor, así que al guardar se
+  // actualiza al instante y, tras reiniciar, `initPrefs` lo recupera.
+  const profile: RankData = { ...DEFAULT_PROFILE, ...((rankData as Partial<RankData>) ?? {}) }
 
-  const inputStyle = "bg-[#0f172a] border border-white/10 rounded px-2 py-1.5 text-white text-xs w-full focus:border-overlay-accent outline-none"
-  const labelStyle = "text-[10px] text-white/50 uppercase tracking-wider font-bold mb-1"
+  return (
+    <div className="no-drag relative flex w-full flex-col gap-1.5 rounded-t8-lg border border-t8-border bg-t8-graphite/80 p-2 font-hud text-t8-text shadow-t8-card">
+      <PlayerBanner profile={profile} onEdit={() => setShowProfile(true)} />
 
-  if (isEditing) {
-    return (
-      <div className="flex flex-col gap-2 p-3 bg-[#0f172a] border border-overlay-accent rounded-lg no-drag cursor-default z-50 w-80 text-white text-xs font-hud shadow-2xl">
-        <div className="flex justify-between items-center mb-1 border-b border-white/10 pb-2">
-          <h3 className="font-bold text-overlay-accent uppercase">⚙️ Editor de Perfil</h3>
-          <button onClick={() => setIsEditing(false)} className="text-white/40 hover:text-white">✕</button>
+      <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span className="flex items-center gap-2 font-mono text-[10px]">
+            <span className="text-t8-success">{wins}W</span>
+            <span className="text-t8-text-2/40">/</span>
+            <span className="text-t8-error">{losses}L</span>
+            <span className="text-t8-text-2">{winRate}%</span>
+          </span>
+          <ProgressBar value={winRate} max={100} tone="info" className="max-w-[120px] flex-1" />
         </div>
+        <div className="flex flex-shrink-0 items-center gap-1">
+          <Button size="xs" onClick={openEditor}>
+            <Icon name="settings" size={10} /> {t('ui.configure')}
+          </Button>
+          {/* F4.19-B: entrada al editor del Perfil del jugador */}
+          <Button size="xs" variant="primary" onClick={() => setShowProfile(true)}>
+            <Icon name="eye" size={10} /> {t('ui.profile_button')}
+          </Button>
+        </div>
+      </div>
 
-        {/* BOTÓN PARA IR A EWGF.GG */}
-        <button 
-          onClick={openEwgfProfile} 
-          className="w-full text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-500 py-1.5 rounded transition-colors flex items-center justify-center gap-1"
-        >
-          🌐 Consultar en EWGF.gg
-        </button>
-
-        <div className="flex flex-col gap-2 max-h-[350px] overflow-y-auto pr-1"
-          onKeyDown={(e) => {
-            // Enter guarda y Escape cierra (estándar en formularios).
-            // No interferimos con botones ni desplegables.
-            const el = e.target as HTMLElement
-            if (el.tagName === 'BUTTON' || el.tagName === 'SELECT') return
-            if (e.key === 'Enter') { e.preventDefault(); handleSave() }
-            else if (e.key === 'Escape') { e.stopPropagation(); setIsEditing(false) }
-          }}
-        >
-          <div>
-            <label className={labelStyle}>Fondo del banner</label>
-            <div
-              ref={bgRowRef}
-              className="flex items-center gap-1.5 overflow-x-auto pb-1"
-              style={{ scrollbarWidth: 'thin' }}
-            >
-              <div className="flex items-center gap-1.5 w-max">
-                <button
-                  onClick={async () => {
-                    const res = await window.electronAPI.pickBannerImage()
-                    if (res.ok && res.url) {
-                      // El main ya persistió la preferencia; refrescamos el estado
-                      // del store para que el banner la use al instante
-                      useOverlayStore.setState({ customBannerUrl: res.url })
-                      setFormData({...formData, background: 'custom'})
-                      // Aplicar también al perfil en vivo: el fondo no depende de
-                      // pulsar Guardar y sobrevive al reinicio aunque no se guarde
-                      const current = useOverlayStore.getState().rankData
-                      setRankData({ ...(current ?? DEFAULT_PROFILE), background: 'custom' })
-                    }
-                  }}
-                  className={`h-9 w-9 shrink-0 rounded border text-[10px] font-bold transition-colors ${formData.background === 'custom' ? 'border-overlay-accent bg-overlay-accent/20 text-overlay-accent' : 'border-white/15 text-white/40 hover:text-white/70'}`}
-                  title={t('tips.pick_image')}
-                >
-                  📁
-                </button>
-                <button
-                  onClick={() => setFormData({...formData, background: undefined})}
-                  className={`h-9 w-16 shrink-0 rounded border text-[9px] font-bold uppercase transition-colors ${!formData.background ? 'border-overlay-accent bg-overlay-accent/20 text-overlay-accent' : 'border-white/15 text-white/40 hover:text-white/70'}`}
-                  title={t('filters.auto_bg') || 'Auto'}
-                >
-                  Auto
-                </button>
-                {BACKGROUND_OPTIONS.map((bg) => (
-                  <button
-                    key={bg.id}
-                    onClick={() => setFormData({...formData, background: bg.id})}
-                    className={`h-9 w-16 shrink-0 overflow-hidden rounded border transition-all ${formData.background === bg.id ? 'border-overlay-accent ring-1 ring-overlay-accent' : 'border-white/15 hover:border-white/40'}`}
-                    title={bg.id}
-                  >
-                    <img src={bg.url} alt={bg.id} className="h-full w-full object-cover" />
-                  </button>
-                ))}
+      {showRankDetails && formData && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
+          <div className="w-full max-w-sm rounded-t8-lg border border-t8-border-hi bg-t8-graphite p-5 text-t8-text shadow-t8-panel">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-1.5 font-hud text-xs font-bold uppercase tracking-widest text-t8-red">
+                <Icon name="trophy" size={12} /> Rank Tracker
+              </h3>
+              <button onClick={cancelEdit} className="cursor-pointer rounded p-0.5 text-t8-text-2 hover:bg-white/10 hover:text-t8-text" aria-label={t('tips.close_window')}>
+                <Icon name="close" size={13} />
+              </button>
+            </div>
+            <div className="mb-4 grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block font-hud text-[9px] uppercase tracking-widest text-t8-text-2/70">{t('profile.section_rank')}</label>
+                <select className={fieldStyle} value={formData.rank || 'Beginner'} onChange={(e) => updateEditData({ rank: e.target.value })}>
+                  <option value="Beginner">{t('ui.rank_beginner')}</option>
+                  {RANGOS.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block font-hud text-[9px] uppercase tracking-widest text-t8-text-2/70">{t('ui.wins')}</label>
+                <input type="number" min={0} value={formData.wins ?? 0} onChange={(e) => updateEditData({ wins: Math.max(0, Number(e.target.value) || 0) })} className={fieldStyle} />
+              </div>
+              <div>
+                <label className="mb-1 block font-hud text-[9px] uppercase tracking-widest text-t8-text-2/70">{t('ui.losses')}</label>
+                <input type="number" min={0} value={formData.losses ?? 0} onChange={(e) => updateEditData({ losses: Math.max(0, Number(e.target.value) || 0) })} className={fieldStyle} />
               </div>
             </div>
-          </div>
-          <div>
-            <label className={labelStyle}>Nombre</label>
-            <input type="text" value={formData.playerName} onChange={(e) => setFormData({...formData, playerName: e.target.value})} placeholder="Tu nombre..." className={inputStyle} />
-          </div>
-          <div>
-            <label className={labelStyle}>Tekken ID</label>
-            <input type="text" value={formData.tekkenIdCode} onChange={(e) => setFormData({...formData, tekkenIdCode: e.target.value})} placeholder="XXXX-XXXX-XXXX" className={inputStyle} />
-          </div>
-          <div>
-            <label className={labelStyle}>Rango</label>
-            <select value={formData.rank} onChange={(e) => setFormData({...formData, rank: e.target.value})} className={inputStyle}>
-                {RANGOS.map(r => <option key={r} value={r} className="bg-neutral-900">{r}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={labelStyle}>Main</label>
-            <select value={formData.mainChar} onChange={(e) => setFormData({...formData, mainChar: e.target.value})} className={inputStyle}>
-                {PERSONAJES.map(p => <option key={p} value={p} className="bg-neutral-900">{p}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className={labelStyle}>Prowess</label>
-            <input type="text" value={formData.prowess} onChange={(e) => setFormData({...formData, prowess: e.target.value})} placeholder="248.183" className={inputStyle} />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div>
-              <label className={labelStyle}>Región</label>
-              <input type="text" value={formData.region} onChange={(e) => setFormData({...formData, region: e.target.value})} placeholder="Americas" className={inputStyle} />
-            </div>
-            <div>
-              <label className={labelStyle}>Plataforma</label>
-              <input type="text" value={formData.platform} onChange={(e) => setFormData({...formData, platform: e.target.value})} placeholder="Steam" className={inputStyle} />
+            <div className="mt-4 flex gap-2">
+              <Button variant="secondary" size="md" onClick={cancelEdit} className="flex-1">{t('profile.cancel')}</Button>
+              <Button variant="primary" size="md" onClick={saveEdit} className="flex-1">{t('profile.save')}</Button>
             </div>
           </div>
-          <div>
-            <label className={labelStyle}>Idioma</label>
-            <input type="text" value={formData.language} onChange={(e) => setFormData({...formData, language: e.target.value})} placeholder="Spanish (Español)" className={inputStyle} />
-          </div>
-          <div>
-            <label className={labelStyle}>Mensaje</label>
-            <input type="text" value={formData.message} onChange={(e) => setFormData({...formData, message: e.target.value})} placeholder="¡A pelear!" className={inputStyle} />
-          </div>
         </div>
+      )}
 
-        <div className="flex gap-2 mt-2 pt-2 border-t border-white/10">
-          <button onClick={handleSave} className="flex-1 text-black font-bold uppercase bg-overlay-accent p-2 rounded hover:bg-white transition-colors text-[10px]">Guardar</button>
-          <button onClick={handleClear} className="text-rose-400 font-bold uppercase bg-rose-950/40 p-2 rounded hover:bg-rose-900/60 transition-colors text-[10px]">Borrar</button>
-        </div>
-      </div>
-    )
-  }
-
-  if (!rankData) {
-    return (
-      <div className="relative bg-[#0f172a] border border-white/10 rounded-xl p-2.5 w-full no-drag shadow-lg flex items-center justify-between h-14 text-white font-hud">
-        <span className="text-[10px] font-bold text-white/50 uppercase">Rank Tracker (Vacío)</span>
-        <button onClick={() => setIsEditing(true)} className="text-[9px] font-hud text-overlay-accent uppercase bg-overlay-accent/10 hover:bg-overlay-accent/30 px-2.5 py-1 rounded border border-overlay-accent/30">
-          ⚙️ Configurar
-        </button>
-      </div>
-    )
-  }
-
-  // DISEÑO PRINCIPAL: ficha de jugador con el banner
-  const profile: RankData = { ...DEFAULT_PROFILE, ...(rankData as Partial<RankData>) }
-
-  return <PlayerBanner profile={profile} onEdit={() => setIsEditing(true)} />
+      <ProfileEditor open={showProfile} onClose={() => setShowProfile(false)} />
+    </div>
+  )
 }
 export default RankTracker

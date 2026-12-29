@@ -1,0 +1,163 @@
+import { useOverlayStore } from '../store/overlayStore'
+import {
+  HUD_PANELS,
+  HUD_PRESET_IDS,
+  HUD_SIZES,
+  applyPreset,
+  movePanel,
+  orderedPanels,
+  resetHudConfig,
+  setDensity,
+  setPanelSize,
+  setShowTitles,
+  togglePanel,
+} from '../hud/hudLayout'
+import Modal from './ui/Modal'
+import Button from './ui/Button'
+import Icon from './ui/Icon'
+
+/**
+ * F4.28 — Configuración del HUD modular.
+ *
+ * Usa las primitivas `ui/` y persiste con las acciones del store (clave propia
+ * versionada). Los perfiles son puntos de partida editables; «Restaurar» vuelve
+ * a la disposición predeterminada.
+ */
+export default function HudSettings() {
+  const open = useOverlayStore((s) => s.showHudSettings)
+  const setOpen = useOverlayStore((s) => s.setShowHudSettings)
+  const config = useOverlayStore((s) => s.hudConfig)
+  const setConfig = useOverlayStore((s) => s.setHudConfig)
+  const activeView = useOverlayStore((s) => s.activeView)
+  const t = useOverlayStore((s) => s.t)
+
+  const ordered = orderedPanels(config)
+  const stackable = ordered.filter((id) => HUD_PANELS[id].stackable && config.panels[id].visible)
+
+  return (
+    <Modal
+      open={open}
+      title={t('hud.title')}
+      onClose={() => setOpen(false)}
+      maxWidth="max-w-xl"
+      footer={
+        <div className="flex items-center gap-2">
+          <Button size="xs" onClick={() => setConfig(resetHudConfig())}>
+            <Icon name="back" size={10} /> {t('hud.restore')}
+          </Button>
+          <Button size="xs" variant="primary" className="ml-auto" onClick={() => setOpen(false)}>
+            {t('hud.close')}
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        {/* Perfiles predefinidos */}
+        <div>
+          <p className="mb-1 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">{t('hud.presets')}</p>
+          <div className="flex flex-wrap gap-1">
+            {HUD_PRESET_IDS.map((preset) => (
+              <button
+                key={preset}
+                onClick={() => setConfig(applyPreset(config, preset))}
+                aria-pressed={config.preset === preset}
+                className={`cursor-pointer rounded-t8 border px-2 py-0.5 font-hud text-[9px] uppercase tracking-wider transition-colors ${
+                  config.preset === preset
+                    ? 'border-t8-red/70 bg-t8-red/20 text-t8-red'
+                    : 'border-t8-border text-t8-text-2 hover:border-t8-border-hi hover:text-t8-text'
+                }`}
+              >
+                {t(`hud.preset_${preset}`)}
+              </button>
+            ))}
+            {config.preset === 'custom' && <span className="self-center font-hud text-[9px] uppercase text-t8-warning/80">{t('hud.preset_custom')}</span>}
+          </div>
+        </div>
+
+        {/* Representación de la disposición */}
+        <div className="rounded-t8 border border-t8-border bg-t8-carbon/60 p-2">
+          <p className="mb-1 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">{t('hud.preview')}</p>
+          <div className="flex flex-col gap-1">
+            {stackable.length === 0 ? (
+              <span className="text-[10px] text-t8-text-2/50">—</span>
+            ) : (
+              <div className="flex gap-1">
+                {stackable.map((id) => (
+                  <div key={id} className={`flex flex-1 items-center justify-center rounded border border-t8-red/40 bg-t8-red/10 px-1 py-1 font-hud text-[9px] uppercase text-t8-red ${id === 'profile' ? 'flex-[2]' : 'flex-1'}`}>
+                    {t(HUD_PANELS[id].labelKey)}
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="flex h-10 items-center justify-center rounded border border-t8-border-hi bg-t8-graphite font-hud text-[9px] uppercase tracking-widest text-t8-text-2">
+              {t('hud.preview_center')}: {activeView}
+            </div>
+          </div>
+        </div>
+
+        {/* Paneles */}
+        <div>
+          <p className="mb-1 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">{t('hud.panels')}</p>
+          <ul className="flex flex-col gap-1">
+            {ordered.map((id) => {
+              const panel = config.panels[id]
+              const meta = HUD_PANELS[id]
+              return (
+                <li key={id} className={`flex items-center gap-2 rounded-t8 border px-2 py-1 ${panel.visible ? 'border-t8-border bg-t8-graphite/70' : 'border-t8-border/50 bg-transparent opacity-60'}`}>
+                  <input
+                    type="checkbox"
+                    checked={panel.visible}
+                    onChange={() => setConfig(togglePanel(config, id))}
+                    aria-label={t(meta.labelKey)}
+                    className="h-3 w-3 cursor-pointer accent-[#D52B24]"
+                  />
+                  <span className="min-w-0 flex-1 truncate font-hud text-[10px] text-t8-text">{t(meta.labelKey)}</span>
+                  <span className="font-mono text-[8px] uppercase text-t8-text-2/50">{meta.kind}</span>
+                  <select
+                    value={panel.size}
+                    onChange={(e) => setConfig(setPanelSize(config, id, e.target.value as (typeof HUD_SIZES)[number]))}
+                    aria-label={`${t('hud.size')} ${t(meta.labelKey)}`}
+                    className="cursor-pointer rounded-t8 border border-t8-border bg-t8-carbon px-1 py-0.5 font-hud text-[9px] text-t8-text-2 outline-none hover:text-t8-text"
+                  >
+                    {HUD_SIZES.map((size) => <option key={size} value={size} className="bg-t8-graphite">{t(`hud.size_${size}`)}</option>)}
+                  </select>
+                  {meta.stackable && (
+                    <span className="flex gap-0.5">
+                      <button onClick={() => setConfig(movePanel(config, id, -1))} disabled={ordered.filter((p) => HUD_PANELS[p].stackable)[0] === id} className="cursor-pointer rounded border border-t8-border p-0.5 text-t8-text-2 hover:text-t8-text disabled:cursor-default disabled:opacity-30" aria-label={`${t('hud.up')} ${t(meta.labelKey)}`}>
+                        <Icon name="chevron-down" size={9} className="rotate-180" />
+                      </button>
+                      <button onClick={() => setConfig(movePanel(config, id, 1))} disabled={ordered.filter((p) => HUD_PANELS[p].stackable).at(-1) === id} className="cursor-pointer rounded border border-t8-border p-0.5 text-t8-text-2 hover:text-t8-text disabled:cursor-default disabled:opacity-30" aria-label={`${t('hud.down')} ${t(meta.labelKey)}`}>
+                        <Icon name="chevron-down" size={9} />
+                      </button>
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+
+        {/* Densidad y títulos */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1">
+            <span className="font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">{t('hud.density')}</span>
+            {(['compact', 'comfortable'] as const).map((density) => (
+              <button
+                key={density}
+                onClick={() => setConfig(setDensity(config, density))}
+                aria-pressed={config.density === density}
+                className={`cursor-pointer rounded-t8 border px-1.5 py-0.5 font-hud text-[9px] uppercase transition-colors ${config.density === density ? 'border-t8-red/60 bg-t8-red/20 text-t8-red' : 'border-t8-border text-t8-text-2 hover:text-t8-text'}`}
+              >
+                {t(`hud.density_${density}`)}
+              </button>
+            ))}
+          </div>
+          <label className="ml-auto flex cursor-pointer items-center gap-1 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+            <input type="checkbox" checked={config.showTitles} onChange={(e) => setConfig(setShowTitles(config, e.target.checked))} className="h-3 w-3 cursor-pointer accent-[#D52B24]" />
+            {t('hud.show_titles')}
+          </label>
+        </div>
+      </div>
+    </Modal>
+  )
+}

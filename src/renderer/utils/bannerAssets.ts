@@ -4,8 +4,10 @@
  */
 import {
   backgroundFor,
+  characterOptions,
   portraitUrl,
   rankArtUrl,
+  rankOptions,
   toSlugMap,
 } from './bannerLookup'
 import { slugify, CHARACTER_ART_SLUGS } from './bannerLookup'
@@ -49,6 +51,11 @@ const PORTRAITS = toSlugMap(portraitFiles)
 export const BACKGROUND_OPTIONS: Array<{ id: string; url: string }> = Object.entries(BACKGROUND_MAP)
   .sort(([a], [b]) => a.localeCompare(b))
   .map(([id, url]) => ({ id, url }))
+
+// F4.19-B: galerías completas del Perfil del jugador (43 retratos y 39 emblemas).
+// Se derivan de los mismos mapas que usa el banner: sin imágenes duplicadas.
+export const PORTRAIT_OPTIONS = characterOptions(PORTRAITS)
+export const RANK_OPTIONS = rankOptions(RANK_ART)
 
 export const bannerRankArt = (rank: string): string | null => rankArtUrl(RANK_ART, rank)
 export const bannerPortrait = (character: string): string | null => portraitUrl(PORTRAITS, character)

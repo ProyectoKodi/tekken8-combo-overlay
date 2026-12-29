@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import type { Combo } from '../types/combo'
+import Icon from './ui/Icon'
 
 interface GlobalResult { character: string; combo: Combo }
 
@@ -21,7 +22,10 @@ export default function GlobalSearch({ onClose }: { onClose: () => void }) {
     clearTimeout(debounceRef.current)
     if (query.trim().length < 2) { setResults(null); return }
     debounceRef.current = setTimeout(() => {
-      window.electronAPI.getGlobalCombos(query).then(setResults).catch(() => setResults([]))
+      window.electronAPI
+        .getGlobalCombos(query)
+        .then((r) => setResults(Array.isArray(r) ? r : []))
+        .catch(() => setResults([]))
     }, 200)
     return () => clearTimeout(debounceRef.current)
   }, [query])
@@ -41,10 +45,10 @@ export default function GlobalSearch({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-start justify-center pt-16 px-4 cursor-crosshair" onClick={onClose}>
-      <div className="w-full max-w-md bg-[#12121a] border border-white/10 rounded-xl shadow-2xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-2 px-3 py-2 border-b border-white/10">
-          <span className="text-white/40 text-sm">🔍</span>
+    <div className="fixed inset-0 z-[90] flex items-start justify-center bg-black/75 px-4 pt-16 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={t('search.title')} className="w-full max-w-md overflow-hidden rounded-t8-lg border border-t8-border-hi bg-t8-graphite shadow-t8-panel" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-2 border-b border-t8-border px-3 py-2">
+          <Icon name="search" size={13} className="text-t8-text-2/60" />
           <input
             ref={inputRef}
             type="text"
@@ -52,35 +56,37 @@ export default function GlobalSearch({ onClose }: { onClose: () => void }) {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={t('search.placeholder')}
-            className="flex-1 bg-transparent text-white text-sm font-hud outline-none placeholder-white/25"
+            className="flex-1 bg-transparent font-hud text-sm text-t8-text outline-none placeholder:text-t8-text-2/40"
           />
-          <button onClick={onClose} className="text-white/30 hover:text-white text-xs no-drag">✕</button>
+          <button onClick={onClose} className="no-drag cursor-pointer rounded p-0.5 text-t8-text-2/60 transition-colors hover:bg-white/10 hover:text-t8-text" aria-label={t('tips.close_window')}>
+            <Icon name="close" size={12} />
+          </button>
         </div>
 
-        <div className="max-h-[50vh] overflow-y-auto custom-scroll">
+        <div className="custom-scroll max-h-[50vh] overflow-y-auto">
           {results === null && (
-            <p className="px-4 py-6 text-center text-[10px] text-white/30 font-hud">{t('search.hint')}</p>
+            <p className="px-4 py-6 text-center font-hud text-[11px] text-t8-text-2/60">{t('search.hint')}</p>
           )}
           {results !== null && results.length === 0 && (
-            <p className="px-4 py-6 text-center text-[10px] text-white/40 font-hud">{t('search.empty')}</p>
+            <p className="px-4 py-6 text-center font-hud text-[11px] text-t8-text-2">{t('search.empty')}</p>
           )}
           {results?.map((r) => (
             <button
               key={r.combo.id}
               onMouseDown={() => open(r)}
-              className="w-full text-left px-3 py-2 hover:bg-overlay-accent/15 transition-colors border-b border-white/5 last:border-0"
+              className="w-full cursor-pointer border-b border-t8-border/60 px-3 py-2 text-left transition-colors last:border-0 hover:bg-t8-red/15"
             >
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className="text-[10px] font-hud font-bold uppercase text-overlay-accent">{r.character}</span>
-                {r.combo.damage > 0 && <span className="text-[9px] font-mono text-white/40">{r.combo.damage} DMG</span>}
-                {r.combo.creator && <span className="text-[9px] text-white/25 truncate">{r.combo.creator}</span>}
+              <div className="mb-0.5 flex items-center gap-2">
+                <span className="font-hud text-[10px] font-bold uppercase text-t8-red">{r.character}</span>
+                {r.combo.damage > 0 && <span className="font-mono text-[9px] text-t8-text-2/70">{r.combo.damage} DMG</span>}
+                {r.combo.creator && <span className="truncate text-[9px] text-t8-text-2/50">{r.combo.creator}</span>}
               </div>
-              <p className="text-[11px] font-mono text-white/70 truncate">{r.combo.notation}</p>
+              <p className="truncate font-mono text-[11px] text-t8-text/80">{r.combo.notation}</p>
             </button>
           ))}
         </div>
 
-        <div className="px-3 py-1.5 border-t border-white/10 text-[8px] text-white/25 font-mono flex justify-between">
+        <div className="flex justify-between border-t border-t8-border px-3 py-1.5 font-mono text-[9px] text-t8-text-2/50">
           <span>Ctrl+F</span>
           <span>Enter · Esc</span>
         </div>

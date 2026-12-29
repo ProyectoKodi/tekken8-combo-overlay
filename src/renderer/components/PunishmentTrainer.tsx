@@ -1,3 +1,4 @@
+import { verificationKey } from '../utils/verificationLabel'
 import { useMemo, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { pushToast } from '../store/toastStore'
@@ -297,7 +298,7 @@ export default function PunishmentTrainer() {
                 className="min-w-0 flex-1 bg-transparent font-hud text-[11px] text-t8-text outline-none placeholder:text-t8-text-2/40"
               />
               {query && (
-                <button onClick={() => setQuery('')} className="cursor-pointer text-t8-text-2/60 hover:text-t8-text" aria-label="Limpiar">
+                <button onClick={() => setQuery('')} className="cursor-pointer text-t8-text-2/60 hover:text-t8-text" aria-label={t('filters.clear')}>
                   <Icon name="close" size={10} />
                 </button>
               )}
@@ -357,7 +358,7 @@ export default function PunishmentTrainer() {
                         {/* Badge de verificación: estado declarado por el catálogo o la fuente */}
                         {move.sourceId !== 'local' && move.verificationStatus && (
                           <Badge tone="accent" className="text-[7px] uppercase tracking-wider">
-                            {move.verificationStatus}
+                            {t(verificationKey(move.verificationStatus))}
                           </Badge>
                         )}
                       </span>
@@ -375,7 +376,7 @@ export default function PunishmentTrainer() {
                 <span className="font-mono text-[12px] font-bold text-t8-red">{selectedRival.command}</span>
                 {selectedRival.name && <span className="truncate font-hud text-[11px] text-t8-text">{selectedRival.name}</span>}
                 <Badge tone="error">{formatFrameText(selectedRival.onBlock, selectedRival.onBlockText)}</Badge>
-                <button onClick={() => setSelectedRivalId(null)} className="ml-auto cursor-pointer text-t8-text-2 hover:text-t8-text" aria-label="Cerrar">
+                <button onClick={() => setSelectedRivalId(null)} className="ml-auto cursor-pointer text-t8-text-2 hover:text-t8-text" aria-label={t('tips.close_window')}>
                   <Icon name="close" size={11} />
                 </button>
               </div>
