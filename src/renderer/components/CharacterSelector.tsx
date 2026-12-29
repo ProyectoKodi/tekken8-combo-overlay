@@ -24,10 +24,10 @@ function Spotlight({ name, slug, meta, progress, dot, isCurrent, loading, onConf
   const t = useOverlayStore((s) => s.t)
   return (
     <section
-      className="no-drag relative grid min-h-[448px] flex-1 grid-cols-1 overflow-hidden rounded-t8-lg border border-t8-border-hi shadow-t8-card md:grid-cols-[43%_1fr]"
+      className="no-drag relative grid min-h-[220px] flex-1 grid-cols-1 grid-rows-[minmax(0,40%)_minmax(0,1fr)] overflow-hidden rounded-t8-lg border border-t8-border-hi shadow-t8-card md:grid-cols-[minmax(0,43%)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
       style={{ background: 'radial-gradient(circle at 25% 15%, rgba(225,29,72,0.28), transparent 60%), #0f1117' }}
     >
-      <div className="relative min-h-[288px] overflow-hidden">
+      <div className="relative min-h-0 min-w-0 overflow-hidden">
         <CharacterPortrait name={name} slug={slug} className="absolute inset-0 h-full w-full object-cover object-top" initialsClass="text-7xl" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#0f1117]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#0f1117] to-transparent" />
@@ -43,7 +43,7 @@ function Spotlight({ name, slug, meta, progress, dot, isCurrent, loading, onConf
           />
         </div>
       </div>
-      <div className="p-3">{roster}</div>
+      <div className="flex min-h-0 min-w-0 flex-col p-3">{roster}</div>
     </section>
   )
 }
@@ -225,6 +225,8 @@ export default function CharacterSelector() {
     setPreviewCharacter(names[Math.floor(Math.random() * names.length)])
   }
 
+  // En modo completo con personaje en foco, la cuadrícula se ajusta al alto disponible (sin scroll)
+  const fitRoster = !compact && !!focusName
   const roster = (
     <RosterGrid
       entries={characterEntries}
@@ -235,6 +237,7 @@ export default function CharacterSelector() {
       onPick={setPreviewCharacter}
       onRandom={pickRandom}
       compact={compact}
+      fit={fitRoster}
       gridRef={gridRef}
       searchRef={searchRef}
       loading={loading}

@@ -242,8 +242,6 @@ function SettingsSection() {
   const t = useOverlayStore((s) => s.t)
   const alwaysShowActions = useOverlayStore((s) => s.alwaysShowActions)
   const setAlwaysShowActions = useOverlayStore((s) => s.setAlwaysShowActions)
-  const restoreLastView = useOverlayStore((s) => s.restoreLastView)
-  const setRestoreLastView = useOverlayStore((s) => s.setRestoreLastView)
   const oled = useOverlayStore((s) => s.oled)
   const setOled = useOverlayStore((s) => s.setOled)
   const soundFeedback = useOverlayStore((s) => s.soundFeedback)
@@ -260,12 +258,6 @@ function SettingsSection() {
         <span className="text-[10px] text-white/70">{t('settings.always_actions')}<br /><span className="text-white/40">{t('settings.always_actions_hint')}</span></span>
         <button onClick={() => setAlwaysShowActions(!alwaysShowActions)} className={`${box} ${alwaysShowActions ? 'bg-overlay-accent' : 'bg-white/15'}`} title={t('settings.always_actions')}>
           <span className={`${dot} ${alwaysShowActions ? 'left-[18px]' : 'left-0.5'}`} />
-        </button>
-      </div>
-      <div className={row}>
-        <span className="text-[10px] text-white/70">{t('settings.restore_last_view')}<br /><span className="text-white/40">{t('settings.restore_last_view_hint')}</span></span>
-        <button onClick={() => setRestoreLastView(!restoreLastView)} className={`${box} ${restoreLastView ? 'bg-overlay-accent' : 'bg-white/15'}`} title={t('settings.restore_last_view')}>
-          <span className={`${dot} ${restoreLastView ? 'left-[18px]' : 'left-0.5'}`} />
         </button>
       </div>
       <div className={row}>

@@ -1,0 +1,34 @@
+{
+  "productName": "Tekken 8 Combo Overlay",
+  "version": "4.0.0",
+  "identifier": "com.tekken8overlay.app",
+  "build": {
+    "beforeDevCommand": "npm run dev:web",
+    "beforeBuildCommand": "npm run build:web",
+    "frontendDist": "../out/renderer",
+    "devUrl": "http://localhost:1420"
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "target/release/build/webview2-com-sys/*/out/x64/WebView2Loader.dll": ""
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installerHooks": "nsis/hooks.nsh"
+      }
+    }
+  },
+  "app": {
+    "security": {
+      "csp": null,
+      "capabilities": []
+    },
+    "windows": []
+  }
+}

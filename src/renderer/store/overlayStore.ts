@@ -6,6 +6,7 @@ import { pushToast } from './toastStore'
 import { bannerPortrait } from '../utils/bannerAssets'
 import { HUD_KEY, defaultHudConfig, parseHudConfig, type HudConfig } from '../hud/hudLayout'
 import { pendingNewsEntries, pendingNewsNames, pendingNewsTotal } from '../../shared/pendingNews'
+import { WINDOW_SIZES_KEY, parseWindowSizes, type WindowSize } from '../utils/windowSize'
 
 export type ThemeColor = 'dorado' | 'azul' | 'rojo' | 'verde'
 /** Temas antiguos que se mapean a los nuevos al cargar preferencias. */
@@ -179,7 +180,10 @@ interface OverlayStore {
   showHudSettings: boolean
   setShowHudSettings: (v: boolean) => void
   isCompactMode: boolean
-  toggleCompactMode: () => void
+  setCompactMode: (compact: boolean) => void
+  /** Tamaños guardados (completo y compacto), en píxeles lógicos. */
+  windowSizes: { full: WindowSize; compact: WindowSize }
+  saveWindowSize: () => Promise<WindowSize>
   isTournamentMode: boolean
   toggleTournamentMode: () => void
   isStreamerMode: boolean
@@ -359,10 +363,22 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
     toggleClickThrough: () => { window.electronAPI.toggleClickThrough() },
     setClickThrough: (val: boolean) => set({ isClickThrough: val }),
 
-    isCompactMode: false, toggleCompactMode: () => {
-      const next = !get().isCompactMode
-      set({ isCompactMode: next })
-      window.electronAPI.setMainWindowSize(next)
+    // Modo completo/compacto: cada uno aplica su tamaño guardado (ver `saveWindowSize`)
+    isCompactMode: false,
+    setCompactMode: (compact: boolean) => {
+      set({ isCompactMode: compact })
+      const size = get().windowSizes[compact ? 'compact' : 'full']
+      window.electronAPI.setMainWindowSize(size.width, size.height)
+    },
+    windowSizes: parseWindowSizes(localStorage.getItem(WINDOW_SIZES_KEY)),
+    // Guarda el tamaño actual de la ventana como tamaño del modo activo
+    saveWindowSize: async () => {
+      const [width, height] = await window.electronAPI.getMainWindowSize()
+      const slot = get().isCompactMode ? 'compact' : 'full'
+      const next = parseWindowSizes(JSON.stringify({ ...get().windowSizes, [slot]: { width: Math.round(width), height: Math.round(height) } }))
+      try { localStorage.setItem(WINDOW_SIZES_KEY, JSON.stringify(next)) } catch (error) { console.error('[windowSize] no se pudo guardar el tamaño:', error) }
+      set({ windowSizes: next })
+      return next[slot]
     },
     isTournamentMode: false, toggleTournamentMode: () => set((s) => ({ isTournamentMode: !s.isTournamentMode })),
     isStreamerMode: false, toggleStreamerMode: () => set((s) => ({ isStreamerMode: !s.isStreamerMode })),
@@ -570,10 +586,9 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
       } catch (error) {
         console.error('[initPrefs] no se pudieron cargar las imágenes propias:', error)
       }
-      // Abrir en la última vista (personaje o rutina) si el ajuste lo permite
-      if (prefs.restoreLastView !== false && typeof prefs.lastCharacter === 'string' && prefs.lastCharacter) {
-        get().setCharacter(prefs.lastCharacter)
-      }
+      // Siempre arranca en el selector de personajes (no se restaura el último personaje)
+      // y en tamaño completo, con el tamaño guardado por el usuario.
+      get().setCompactMode(false)
       // Aviso agregado de combos nuevos detectados en el Sync y aún sin revisar.
       // M1-A: el backend entrega `pendingNews` y lo marca consumido en la misma
       // llamada; los conteos a 0 no vuelven a avisar en el siguiente arranque.

@@ -1,7 +1,10 @@
-import type { RefObject } from 'react'
+import { useEffect, useState, type RefObject } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
+import { fitRosterGrid } from '../utils/rosterFit'
 import Icon from './ui/Icon'
 import CharacterPortrait from './CharacterPortrait'
+
+const GAP_PX = 6 // gap-1.5
 
 /** Celda del roster. El cursor 1P marca el personaje en foco; el check, el activo. */
 function RosterCell({ name, slug, focused, current, compact, onSelect }: { name: string; slug: string; focused: boolean; current: boolean; compact: boolean; onSelect: () => void }) {
@@ -33,8 +36,9 @@ function RosterCell({ name, slug, focused, current, compact, onSelect }: { name:
   )
 }
 
-/** Buscador en tiempo real + cuadrícula densa de retratos, con botón aleatorio «?». */
-export default function RosterGrid({ entries, focusName, currentName, query, onQuery, onPick, onRandom, compact, gridRef, searchRef, loading }: {
+/** Buscador en tiempo real + cuadrícula densa de retratos, con botón aleatorio «?».
+ *  `fit`: el retrato se dimensiona para que toda la cuadrícula quepa en el alto disponible (sin scroll). */
+export default function RosterGrid({ entries, focusName, currentName, query, onQuery, onPick, onRandom, compact, fit, gridRef, searchRef, loading }: {
   entries: [string, string][]
   focusName: string | null
   currentName: string | null
@@ -43,13 +47,31 @@ export default function RosterGrid({ entries, focusName, currentName, query, onQ
   onPick: (name: string) => void
   onRandom: () => void
   compact: boolean
+  fit?: boolean
   gridRef: RefObject<HTMLDivElement>
   searchRef: RefObject<HTMLInputElement>
   loading: boolean
 }) {
   const t = useOverlayStore((s) => s.t)
+  const [layout, setLayout] = useState({ cols: 0, size: 0 })
+  const count = entries.length + 1 // + botón aleatorio
+
+  useEffect(() => {
+    const el = gridRef.current
+    if (!fit || !el) return
+    const measure = () => setLayout(fitRosterGrid(el.clientWidth, el.clientHeight, count, GAP_PX))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [fit, gridRef, count])
+
+  const fitStyle = fit && layout.size > 0
+    ? { gridTemplateColumns: `repeat(${layout.cols}, ${layout.size}px)`, gridAutoRows: `${layout.size}px`, justifyContent: 'center', overflow: 'hidden' }
+    : undefined
+
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={fit ? 'flex min-h-0 min-w-0 flex-1 flex-col gap-2' : 'flex min-w-0 flex-col gap-2'}>
       <label className="flex items-center gap-2 rounded-t8 border border-t8-border bg-t8-carbon/85 px-2.5 py-1.5 focus-within:border-[#e11d48]/60">
         <Icon name="search" size={11} className="flex-shrink-0 text-t8-text-2/60" />
         <input
@@ -63,7 +85,8 @@ export default function RosterGrid({ entries, focusName, currentName, query, onQ
       </label>
       <div
         ref={gridRef}
-        className={`grid ${compact ? 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5' : 'grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5'}`}
+        style={fitStyle}
+        className={fit ? 'grid min-h-0 flex-1 gap-1.5' : `grid ${compact ? 'grid-cols-[repeat(auto-fill,minmax(64px,1fr))] gap-1.5' : 'grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5'}`}
       >
         <button
           onClick={() => !loading && onRandom()}

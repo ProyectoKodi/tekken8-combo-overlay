@@ -194,7 +194,12 @@
     "mini_exit": "Back to full strip",
     "tekken_detected": "Tekken 8 detected: the overlay will show automatically",
     "tekken_hidden": "Tekken 8 is not running",
-    "practice_stats": "Today's practice and day streak"
+    "practice_stats": "Today's practice and day streak",
+    "size_full": "Full size",
+    "size_compact": "Compact size",
+    "save_size": "Save size for this view",
+    "size_saved": "Size saved: {{width}}×{{height}}",
+    "size_save_failed": "Could not save the window size"
   },
   "update": {
     "available": "New version available: v{{version}}",

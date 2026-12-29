@@ -1,0 +1,11 @@
+{
+  "identifier": "practice",
+  "description": "Ventana de práctica (F4.11.2): escucha de eventos y arrastre de la mini-tarjeta",
+  "local": true,
+  "windows": ["practice"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging"
+  ]
+}

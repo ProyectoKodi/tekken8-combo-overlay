@@ -1,0 +1,11 @@
+{
+  "identifier": "video",
+  "description": "Ventana de vídeo YouTube embebido (F4.11.3): always-on-top, controles, persistencia de posición",
+  "local": true,
+  "windows": ["video"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-set-always-on-top"
+  ]
+}

@@ -100,8 +100,10 @@ declare global {
       setOpacity: (opacity: number) => void
       closeWindow: () => void
       minimizeWindow: () => void
-      /** Ajusta la ventana principal: completo 1500×860, compacto 670×930. */
-      setMainWindowSize: (compact: boolean) => void
+      /** Ajusta la ventana principal al tamaño lógico indicado (validado en Rust). */
+      setMainWindowSize: (width: number, height: number) => void
+      /** Tamaño lógico actual de la ventana principal. */
+      getMainWindowSize: () => Promise<[number, number]>
       /** Partidas recientes de ewgf.gg con la clave del propio usuario. Rechaza con un código EWGF_*. */
       fetchEwgfBattles: (tekkenId: string, apiKey: string) => Promise<unknown>
       fetchEwgfProfile: (playerCode: string, apiKey: string) => Promise<unknown>

@@ -230,11 +230,12 @@ function createTauriBridge(): DesktopApi {
         reportCommandFailure('minimize_window', error),
       )
     },
-    setMainWindowSize: (compact: boolean) => {
-      invoke<void>('set_main_window_size', { compact }).catch((error) =>
+    setMainWindowSize: (width: number, height: number) => {
+      invoke<void>('set_main_window_size', { width, height }).catch((error) =>
         reportCommandFailure('set_main_window_size', error),
       )
     },
+    getMainWindowSize: () => invoke<[number, number]>('get_main_window_size'),
 
     // --- Favoritos y aprendidos (comandos Rust verificados) ---
     getFavorites: () => invoke<string[]>('get_favorites'),

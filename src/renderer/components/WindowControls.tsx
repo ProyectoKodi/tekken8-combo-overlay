@@ -1,17 +1,18 @@
 import { useEffect, useState } from 'react'
 import { useOverlayStore, type ThemeColor } from '../store/overlayStore'
+import { pushToast } from '../store/toastStore'
 import type { Language } from '../locales'
 import HelpModal from './HelpModal'
 import Icon from './ui/Icon'
 import Tooltip from './ui/Tooltip'
 
-/** Botón de icono de la cabecera con estado activo opcional. */
+/** Botón de icono de la cabecera: mismo estilo que la barra lateral (fondo rojo suave y marca roja si está activo). */
 function IconToggle({ name, active, danger, title, onClick }: { name: Parameters<typeof Icon>[0]['name']; active?: boolean; danger?: boolean; title: string; onClick: () => void }) {
   const look = danger
-    ? 'border-t8-error/50 bg-t8-error/15 text-t8-error hover:bg-t8-error/25'
+    ? 'bg-t8-error/10 text-t8-error hover:bg-t8-error/20'
     : active
-      ? 'border-t8-red/60 bg-t8-red/20 text-t8-red hover:bg-t8-red/30'
-      : 'border-t8-border text-t8-text-2 hover:border-t8-border-hi hover:text-t8-text'
+      ? 'bg-t8-red/10 text-t8-red'
+      : 'text-t8-text-2 hover:bg-t8-graphite/20 hover:text-t8-text'
   return (
     // La cabecera está en el borde superior: el globo se muestra debajo para
     // que el recorte de la ventana no lo oculte.
@@ -20,9 +21,10 @@ function IconToggle({ name, active, danger, title, onClick }: { name: Parameters
         onClick={onClick}
         aria-label={title}
         aria-pressed={active ?? undefined}
-        className={`flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 border transition-colors duration-120 ${look}`}
+        className={`group relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-t8 transition-colors duration-150 active:translate-y-px ${look}`}
       >
-        <Icon name={name} size={12} />
+        {active && <span aria-hidden="true" className={`absolute bottom-0 left-1/2 h-[3px] w-6 -translate-x-1/2 rounded-t-full ${danger ? 'bg-t8-error' : 'bg-t8-red'}`} />}
+        <Icon name={name} size={18} />
       </button>
     </Tooltip>
   )
@@ -33,8 +35,6 @@ export default function WindowControls() {
   const opacity = useOverlayStore((s) => s.opacity)
   const setOpacity = useOverlayStore((s) => s.setOpacity)
   const selectedCharacter = useOverlayStore((s) => s.selectedCharacter)
-  const selectorMode = useOverlayStore((s) => s.selectorMode)
-  const setSelectorMode = useOverlayStore((s) => s.setSelectorMode)
   const clearCharacter = useOverlayStore((s) => s.clearCharacter)
   const themeColor = useOverlayStore((s) => s.themeColor)
   const setThemeColor = useOverlayStore((s) => s.setThemeColor)
@@ -44,7 +44,8 @@ export default function WindowControls() {
   const isClickThrough = useOverlayStore((s) => s.isClickThrough)
   const toggleClickThrough = useOverlayStore((s) => s.toggleClickThrough)
   const isCompactMode = useOverlayStore((s) => s.isCompactMode)
-  const toggleCompactMode = useOverlayStore((s) => s.toggleCompactMode)
+  const setCompactMode = useOverlayStore((s) => s.setCompactMode)
+  const saveWindowSize = useOverlayStore((s) => s.saveWindowSize)
   const isTournamentMode = useOverlayStore((s) => s.isTournamentMode)
   const toggleTournamentMode = useOverlayStore((s) => s.toggleTournamentMode)
   const isStreamerMode = useOverlayStore((s) => s.isStreamerMode)
@@ -67,8 +68,18 @@ export default function WindowControls() {
   const handleAutoLaunch = async () => { const next = !autoLaunch; await window.electronAPI.setAutoLaunch(next); setAutoLaunchState(next) }
   const handleThemeChange = (e: React.ChangeEvent<HTMLSelectElement>) => setThemeColor(e.target.value as ThemeColor)
   const handleLangChange = (e: React.ChangeEvent<HTMLSelectElement>) => setLanguage(e.target.value as Language)
+  // Guarda el tamaño actual de la ventana como tamaño del modo activo (completo o compacto)
+  const handleSaveWindowSize = async () => {
+    try {
+      const saved = await saveWindowSize()
+      pushToast(t('tips.size_saved', { width: saved.width, height: saved.height }), 'ok', 2500)
+    } catch (error) {
+      console.error('[windowSize] no se pudo guardar el tamaño:', error)
+      pushToast(t('tips.size_save_failed'), 'error', 3000)
+    }
+  }
 
-  const selectStyle = 'h-5 rounded-t8 border border-t8-border bg-t8-graphite px-1 font-hud text-[9px] text-t8-text-2 outline-none transition-colors duration-120 hover:border-t8-border-hi hover:text-t8-text focus:border-t8-red no-drag cursor-pointer'
+  const selectStyle = 'h-9 cursor-pointer rounded-t8 bg-transparent px-1.5 font-hud text-[10px] font-semibold text-t8-text-2 outline-none transition-colors duration-150 no-drag hover:bg-t8-graphite/20 hover:text-t8-text focus-visible:text-t8-text'
 
   return (
     <>
@@ -103,9 +114,14 @@ export default function WindowControls() {
           <IconToggle name="eye" active={isStreamerMode} title={t('tips.streamer_mode_hint')} onClick={toggleStreamerMode} />
           <IconToggle name="trophy" active={isTournamentMode} title={t('tips.tournament_mode')} onClick={toggleTournamentMode} />
           <IconToggle name="lock" danger={isClickThrough} active={isClickThrough} title={t('tips.lock_hint')} onClick={toggleClickThrough} />
-          <IconToggle name="ruler" active={isCompactMode} title={t('tips.compact_mode')} onClick={toggleCompactMode} />
+          <span className="mx-0.5 h-5 w-px bg-t8-border" aria-hidden="true" />
 
-          <span className="mx-0.5 h-3 w-px bg-t8-border" aria-hidden="true" />
+          {/* Tamaños de ventana: completo y compacto (cada uno con su tamaño guardado) */}
+          <IconToggle name="maximize" active={!isCompactMode} title={t('tips.size_full')} onClick={() => setCompactMode(false)} />
+          <IconToggle name="ruler" active={isCompactMode} title={t('tips.size_compact')} onClick={() => setCompactMode(true)} />
+          <IconToggle name="save" title={t('tips.save_size')} onClick={handleSaveWindowSize} />
+
+          <span className="mx-0.5 h-5 w-px bg-t8-border" aria-hidden="true" />
 
           {/* Controles secundarios, compactados */}
           <select value={language} onChange={handleLangChange} className={selectStyle} title={t('tips.language')} aria-label={t('tips.language')}>
@@ -126,25 +142,13 @@ export default function WindowControls() {
 
           <input type="range" min={0.2} max={1} step={0.05} value={opacity} onChange={(e) => setOpacity(parseFloat(e.target.value))} className="h-1 w-10 cursor-pointer accent-overlay-accent" title={t('tips.opacity')} aria-label={t('tips.opacity')} />
 
-          <span className="mx-0.5 h-3 w-px bg-t8-border" aria-hidden="true" />
+          <span className="mx-0.5 h-5 w-px bg-t8-border" aria-hidden="true" />
 
-          <button onClick={() => window.electronAPI.minimizeWindow()} className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 transition-colors hover:bg-white/10 hover:text-t8-text" title={t('tips.minimize')} aria-label={t('tips.minimize')}>
-            <Icon name="minimize" size={12} />
+          <button onClick={() => window.electronAPI.minimizeWindow()} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 transition-colors duration-150 hover:bg-t8-graphite/20 hover:text-t8-text" title={t('tips.minimize')} aria-label={t('tips.minimize')}>
+            <Icon name="minimize" size={18} />
           </button>
-          {/* Selector de personajes: Completo/Compacto entre minimizar y cerrar */}
-          {!selectedCharacter && (
-            <button
-              onClick={() => setSelectorMode(selectorMode === 'fullscreen' ? 'compact' : 'fullscreen')}
-              className={`flex h-5 cursor-pointer items-center justify-center rounded-t8 border px-1.5 font-hud text-[9px] font-bold uppercase tracking-wider transition-colors ${selectorMode === 'fullscreen' ? 'border-t8-border text-t8-text-2 hover:border-t8-border-hi hover:text-t8-text' : 'border-t8-red/60 bg-t8-red/20 text-t8-red'}`}
-              title={selectorMode === 'fullscreen' ? t('mode.compact') : t('mode.fullscreen')}
-              aria-label={selectorMode === 'fullscreen' ? t('mode.compact') : t('mode.fullscreen')}
-              aria-pressed={selectorMode === 'fullscreen'}
-            >
-              {selectorMode === 'fullscreen' ? t('mode.fullscreen_label') : t('mode.compact_label')}
-            </button>
-          )}
-          <button onClick={() => window.electronAPI.closeWindow()} className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 transition-colors hover:bg-t8-error/70 hover:text-white" title={t('tips.close_window')} aria-label={t('tips.close_window')}>
-            <Icon name="close" size={12} />
+          <button onClick={() => window.electronAPI.closeWindow()} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 transition-colors duration-150 hover:bg-t8-error/70 hover:text-white" title={t('tips.close_window')} aria-label={t('tips.close_window')}>
+            <Icon name="close" size={18} />
           </button>
         </div>
       </div>

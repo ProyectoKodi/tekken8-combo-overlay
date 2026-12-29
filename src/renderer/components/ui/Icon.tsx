@@ -13,6 +13,8 @@ export type IconName =
   | 'lock'
   | 'unlock'
   | 'ruler'
+  | 'maximize'
+  | 'save'
   | 'bolt'
   | 'star'
   | 'star-filled'
@@ -81,6 +83,18 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="5.5" y="10.5" width="13" height="9" rx="1.5" />
       <path d="M8.5 10.5V8a3.5 3.5 0 0 1 6.8-1.2" />
+    </>
+  ),
+  maximize: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="M9 4v16M4 9h16" />
+    </>
+  ),
+  save: (
+    <>
+      <path d="M5 4h11l3 3v13H5z" />
+      <path d="M8 4v5h7V4M8 20v-6h8v6" />
     </>
   ),
   ruler: (
