@@ -1,46 +1,42 @@
 {
   "name": "tekken8-combo-overlay",
-  "version": "3.4.0",
+  "version": "4.0.0",
   "description": "Tekken 8 Combo Overlay Pro (Ver. 3.3.1)",
   "author": "ProyectoKodi",
-  "main": "out/main/index.js",
   "scripts": {
-    "dev": "electron-vite dev",
+    "dev:web": "vite",
     "clean": "node scripts/clean.mjs",
     "assets": "node scripts/optimize-assets.mjs",
-    "prebuild": "npm run clean",
-    "build": "electron-vite build",
-    "preview": "electron-vite preview",
+    "build:web": "vite build",
     "typecheck": "tsc -p tsconfig.web.json --noEmit --composite false && tsc -p tsconfig.node.json --noEmit --composite false",
-    "test": "node --test --test-isolation=none tests/comboHash.test.ts tests/notationParser.test.ts tests/bannerLookup.test.ts tests/scraperFixture.test.ts",
+    "test": "node --test --test-isolation=none tests/comboHash.test.ts tests/notationParser.test.ts tests/bannerLookup.test.ts tests/scraperFixture.test.ts tests/startupLibrary.test.ts tests/voiceSignaling.test.ts tests/voiceState.test.ts tests/gamepadPad.test.ts tests/gamepadPrefs.test.ts",
     "discord:assets": "node scripts/prepare-discord-assets.mjs",
-    "dist": "npm run build && electron-builder"
+    "tauri": "tauri",
+    "tauri:build": "node scripts/tauri-build.mjs",
+    "tauri:dev": "tauri dev",
+    "copy:webview2": "node scripts/copy-webview2-loader.mjs"
   },
   "dependencies": {
     "@tanstack/react-virtual": "^3.10.6",
+    "@tauri-apps/api": "^2.12.5",
     "cheerio": "^1.0.0",
-    "electron-store": "^8.2.0",
-    "electron-updater": "^6.8.11",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.12.6",
     "@types/node": "^20.14.0",
     "@types/react": "^18.3.1",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
-    "electron": "^31.7.7",
-    "electron-builder": "^24.13.3",
-    "electron-vite": "^2.3.0",
     "postcss": "^8.4.40",
     "sharp": "^0.35.5",
     "tailwindcss": "^3.4.7",
     "typescript": "^5.5.3"
   },
   "allowScripts": {
-    "electron@31.7.7": true,
     "esbuild@0.21.5": true
   }
 }
