@@ -1,7 +1,7 @@
 import * as cheerio from 'cheerio'
 import type { AnyNode } from 'domhandler'
 import type { Combo } from '../renderer/types/combo'
-import { makeComboId } from '../shared/comboHash.ts'
+import { makeComboId } from './comboHash.ts'
 
 const BASE_URL = 'https://tekken8combo.kagewebsite.com'
 

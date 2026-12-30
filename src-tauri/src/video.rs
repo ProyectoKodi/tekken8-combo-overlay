@@ -50,7 +50,7 @@ impl VideoState {
     }
 
     fn take_pending_url(&self) -> Option<String> {
-        let mut guard = self.pending_url.lock().expect("lock poisoning");
+        let mut guard = self.pending_url.lock().unwrap_or_else(|e| e.into_inner());
         guard.take()
     }
 }

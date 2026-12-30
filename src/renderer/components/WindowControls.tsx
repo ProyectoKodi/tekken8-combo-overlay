@@ -56,7 +56,7 @@ export default function WindowControls() {
 
   // Indicador de detección de Tekken 8 (watcher del proceso main)
   useEffect(() => {
-    window.electronAPI.getTekkenStatus().then(setTekkenRunning).catch(() => {})
+    window.electronAPI.getTekkenStatus().then(setTekkenRunning).catch((err) => console.warn('[overlay] operación omitida:', err))
     const un = window.electronAPI.onTekkenStatus(setTekkenRunning)
     return un
   }, [])

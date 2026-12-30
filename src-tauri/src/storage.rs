@@ -437,8 +437,53 @@ pub fn user_prefs_path(dir: &Path) -> PathBuf {
 /// Lee `user-prefs.json`. Un archivo inexistente devuelve los valores por
 /// defecto del contrato; un archivo corrupto produce error.
 pub fn load_user_prefs(dir: &Path) -> Result<UserPrefs, StorageError> {
-    Ok(read_json::<UserPrefs>(&user_prefs_path(dir))?.unwrap_or_default())
+    let mut prefs = read_json::<UserPrefs>(&user_prefs_path(dir))?.unwrap_or_default();
+    if let Some(rank) = prefs.rank_data.as_mut() {
+        rank.ewgf_api_key = rank.ewgf_api_key.take().and_then(|stored| unseal_ewgf_key(&stored));
+    }
+    Ok(prefs)
 }
+
+/// Prefijo de la clave ewgf cifrada en `user-prefs.json`. Sin él, el valor es el legado en claro.
+const EWGF_KEY_PREFIX: &str = "dpapi:";
+
+/// Cifra `ewgfApiKey` de un rankData antes de escribirlo en disco.
+fn seal_ewgf_key(mut rank: Value) -> Result<Value, StorageError> {
+    let key = rank.get("ewgfApiKey").and_then(Value::as_str).unwrap_or("").to_string();
+    if key.is_empty() || key.starts_with(EWGF_KEY_PREFIX) {
+        return Ok(rank);
+    }
+    let sealed = crate::discord::dpapi_protect(key.as_bytes()).map_err(|detail| StorageError::Serialize {
+        file: USER_PREFS_FILE.to_string(),
+        detail: format!("no se pudo cifrar la clave ewgf: {detail}"),
+    })?;
+    rank["ewgfApiKey"] = Value::String(format!("{EWGF_KEY_PREFIX}{}", hex_encode(&sealed)));
+    Ok(rank)
+}
+
+/// Devuelve la clave en claro. `None` si no se puede descifrar (otra cuenta de Windows o archivo alterado).
+fn unseal_ewgf_key(stored: &str) -> Option<String> {
+    let Some(hex) = stored.strip_prefix(EWGF_KEY_PREFIX) else {
+        return Some(stored.to_string());
+    };
+    let plain = crate::discord::dpapi_unprotect(&hex_decode(hex)?).ok()?;
+    String::from_utf8(plain).ok()
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn hex_decode(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(text.get(i..i + 2)?, 16).ok())
+        .collect()
+}
+
 
 // ---------------------------------------------------------------------------
 // Escritura validada de preferencias (F4.6.3)
@@ -587,6 +632,7 @@ pub fn set_user_pref_in(dir: &Path, key: &str, value: Value) -> Result<(), Stora
 /// No comprueba la lista de claves admitidas: debe usarla solo el código que
 /// ya aplicó su propia validación (por ejemplo, `set_hotkeys_in`).
 pub fn write_pref_value(dir: &Path, key: &str, value: Value) -> Result<(), StorageError> {
+    let value = if key == "rankData" { seal_ewgf_key(value)? } else { value };
     with_lock(|| {
         let path = user_prefs_path(dir);
         let mut root = match read_json_value(&path)? {

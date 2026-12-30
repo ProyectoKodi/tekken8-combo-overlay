@@ -66,7 +66,7 @@ export default function PracticeView() {
     // 2. Si la ventana ya estaba abierta y hacemos clic en otro combo, lo recibimos por aquí
     const unlisten = window.electronAPI.onPracticeCombo((p) => setState(p))
     const unMini = window.electronAPI.onPracticeMini((m) => setMini(m))
-    window.electronAPI.getPracticeMini().then(setMini).catch(() => {})
+    window.electronAPI.getPracticeMini().then(setMini).catch((err) => console.warn('[overlay] operación omitida:', err))
     return () => { if (typeof unlisten === 'function') unlisten(); unMini() }
   }, [])
 

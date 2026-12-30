@@ -1646,3 +1646,50 @@ fn rank_data_conserva_tekken_id_y_steam_user() {
     let prefs = load_user_prefs(tmp.path()).unwrap();
     assert!(prefs.rank_data.expect("rankData").steam_user.is_none());
 }
+
+// ---------------------------------------------------------------------------
+// Clave ewgf cifrada con DPAPI dentro de rankData
+// ---------------------------------------------------------------------------
+
+#[test]
+fn rank_data_cifra_la_clave_ewgf_en_disco_y_la_devuelve_en_claro() {
+    let tmp = TempDir::new("rank-ewgf-cifrada");
+    let clave = "ewgf-clave-de-prueba-123";
+    set_user_pref_in(tmp.path(), "rankData", json!({ "rank": "Fujin", "ewgfApiKey": clave })).unwrap();
+
+    let raw = fs::read_to_string(user_prefs_path(tmp.path())).unwrap();
+    assert!(!raw.contains(clave), "la clave no debe quedar en claro en user-prefs.json");
+    assert!(raw.contains("dpapi:"));
+
+    let prefs = load_user_prefs(tmp.path()).unwrap();
+    assert_eq!(prefs.rank_data.expect("rankData").ewgf_api_key.as_deref(), Some(clave));
+
+    // Escribir de nuevo no añade una segunda capa de cifrado.
+    set_user_pref_in(tmp.path(), "rankData", json!({ "rank": "Fujin", "ewgfApiKey": clave })).unwrap();
+    let prefs = load_user_prefs(tmp.path()).unwrap();
+    assert_eq!(prefs.rank_data.expect("rankData").ewgf_api_key.as_deref(), Some(clave));
+}
+
+#[test]
+fn rank_data_con_clave_legado_en_claro_sigue_cargando() {
+    let tmp = TempDir::new("rank-ewgf-legado");
+    fs::write(
+        user_prefs_path(tmp.path()),
+        r#"{"rankData":{"rank":"Garyu","ewgfApiKey":"legado-en-claro"}}"#,
+    )
+    .unwrap();
+    let prefs = load_user_prefs(tmp.path()).unwrap();
+    assert_eq!(prefs.rank_data.expect("rankData").ewgf_api_key.as_deref(), Some("legado-en-claro"));
+}
+
+#[test]
+fn rank_data_con_clave_cifrada_corrupta_queda_sin_clave() {
+    let tmp = TempDir::new("rank-ewgf-corrupta");
+    fs::write(
+        user_prefs_path(tmp.path()),
+        r#"{"rankData":{"rank":"Garyu","ewgfApiKey":"dpapi:zz-no-hex"}}"#,
+    )
+    .unwrap();
+    let prefs = load_user_prefs(tmp.path()).unwrap();
+    assert!(prefs.rank_data.expect("rankData").ewgf_api_key.is_none());
+}

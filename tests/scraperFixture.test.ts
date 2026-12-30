@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseCombosFromHtml, extractNextPageUrl } from '../src/main/scraper.ts'
+import { parseCombosFromHtml, extractNextPageUrl } from '../src/shared/scraper.ts'
 
 const fixture = new URL('./fixtures/combo-page.html', import.meta.url)
 const html = readFileSync(fixture, 'utf-8')

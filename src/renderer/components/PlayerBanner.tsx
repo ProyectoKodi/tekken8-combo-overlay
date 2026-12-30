@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RankData } from '../types/rank'
 import { bannerBackground, bannerPortrait, bannerRankArt } from '../utils/bannerAssets'
 import { playerDisplayName } from '../utils/bannerLookup'
@@ -44,8 +44,11 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
   const portrait = useMemo(() => customPortraitUrl || bannerPortrait(profile.mainChar), [customPortraitUrl, profile.mainChar])
   const rankArt = useMemo(() => bannerRankArt(profile.rank), [profile.rank])
 
-  // Exportar/importar perfil (vive aquí, en el banner, como pidió el usuario)
-  const handleExport = async (e: React.MouseEvent) => {
+  // Exportar/importar perfil en archivo JSON (sin diálogo nativo: descarga y selector del navegador).
+  // La clave de ewgf nunca sale en el archivo: es un secreto personal.
+  const importInputRef = useRef<HTMLInputElement>(null)
+  const setRankData = useOverlayStore((s) => s.setRankData)
+  const handleExport = (e: React.MouseEvent) => {
     e.stopPropagation()
     try {
       const res = await window.electronAPI.exportProfile()
@@ -55,19 +58,20 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
       pushToast(t('toasts.export_error'), 'error')
     }
   }
-  const handleImport = async (e: React.MouseEvent) => {
+  const handleImport = (e: React.MouseEvent) => {
     e.stopPropagation()
-    let res: { ok: boolean; error?: string }
+    importInputRef.current?.click()
+  }
+  const onImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
     try {
-      res = await window.electronAPI.importProfile()
-    } catch {
-      pushToast(t('toasts.import_error'), 'error')
-      return
-    }
-    if (res.ok) {
-      // El perfil trae favoritos y preferencias (tema, idioma, ficha de rango)
-      await useOverlayStore.getState().loadFavorites()
-      await useOverlayStore.getState().initPrefs()
+      const parsed = JSON.parse(await file.text())
+      const data = parsed?.profile
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('formato no válido')
+      // Se conserva la clave ewgf local: el archivo no la contiene
+      setRankData({ ...data, ewgfApiKey: profile.ewgfApiKey })
       pushToast(t('toasts.imported'), 'ok')
     } else if (res.error && res.error !== 'Cancelado') {
       pushToast(t('toasts.import_error'), 'error')
@@ -139,6 +143,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
                     </button>
                     <button role="menuitem" onClick={(e) => { setMenuOpen(false); void handleImport(e) }} className="cursor-pointer whitespace-nowrap px-3 py-1.5 text-left font-hud text-[10px] uppercase tracking-wider text-t8-text hover:bg-white/5">
                       {t('tips.import_profile')}
+                <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />
                     </button>
                   </div>
                 )}
@@ -149,7 +154,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
           {/* Solo se muestran los campos configurados: nada de huecos vacíos. */}
           {profile.tekkenIdCode && (
             <button
-              onClick={() => navigator.clipboard.writeText(profile.tekkenIdCode).catch(() => {})}
+              onClick={() => navigator.clipboard.writeText(profile.tekkenIdCode).catch((err) => console.warn('[overlay] operación omitida:', err))}
               className="block max-w-full truncate text-left font-mono text-[12px] text-t8-text-2 hover:text-t8-text"
               title={t('tips.copy_id')}
             >

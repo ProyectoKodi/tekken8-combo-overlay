@@ -33,6 +33,13 @@ yarn-error.log*
 # (viven en %APPDATA%, no en el proyecto)
 discord-assets/
 
+# Build de Rust y salidas regenerables (no versionar)
+src-tauri/target/
+src-tauri/cargo-errors.txt
+
+# Informes de auditoría locales (solo ignorados; los ya versionados siguen igual)
+auditoria*.md
+
 # Protección adicional de secretos
 .env.*
 !.env.example

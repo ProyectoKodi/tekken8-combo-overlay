@@ -191,7 +191,7 @@ function BackupsSection() {
   const [busy, setBusy] = useState<string | null>(null)
 
   useEffect(() => {
-    window.electronAPI.listBackups().then(setBackups).catch(() => {})
+    window.electronAPI.listBackups().then(setBackups).catch((err) => console.warn('[overlay] operación omitida:', err))
   }, [])
 
   const restore = async (file: string) => {

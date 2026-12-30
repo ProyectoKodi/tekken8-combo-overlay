@@ -92,7 +92,7 @@ export default function App() {
       // Recorrido inicial solo para usuarios nuevos (una vez)
       window.electronAPI.getUserPrefs().then((p) => {
         if (!p.onboarded) setShowOnboarding(true)
-      }).catch(() => {})
+      }).catch((err) => console.warn('[overlay] operación omitida:', err))
 
       // La caché ya se mostró durante initPrefs/loadCombos. El arranque solo
       // consulta el estado local: la descarga completa es manual (R.4).

@@ -140,8 +140,8 @@ export default function CharacterSelector() {
   // Progreso y frescura del caché (mismo puente desktop.ts que el resto de la app)
   useEffect(() => {
     const pull = () => {
-      window.electronAPI.getMasteryProgress().then(setProgress).catch(() => {})
-      window.electronAPI.getCacheFreshness().then(setFreshness).catch(() => {})
+      window.electronAPI.getMasteryProgress().then(setProgress).catch((err) => console.warn('[overlay] operación omitida:', err))
+      window.electronAPI.getCacheFreshness().then(setFreshness).catch((err) => console.warn('[overlay] operación omitida:', err))
     }
     pull()
     // Re-consultar al volver a la ventana: si hubo un Sync mientras tanto,
