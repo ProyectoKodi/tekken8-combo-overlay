@@ -91,6 +91,7 @@
     "ui_close": "Entendido, cerrar guía",
     "hotkey_f6": "Combo anterior en la barra de práctica (modo drill).",
     "hotkey_f7": "Combo siguiente en la barra de práctica (modo drill).",
+    "hotkey_f4": "Mostrar / Ocultar el overlay del mando (tecla fija).",
     "backups": "Respaldos",
     "no_backups": "Aún no hay respaldos (se crean automáticamente cada 7 días)",
     "restore": "Restaurar"
@@ -103,6 +104,7 @@
     "exported": "Perfil exportado",
     "imported": "Perfil importado",
     "import_error": "Error al importar el perfil",
+    "export_error": "Error al exportar el perfil",
     "sync_done": "Sincronizados {{total}} personajes · {{nuevos}} nuevos",
     "sync_failed": "Fallaron {{count}} personajes: {{names}}",
     "sync_running": "Sincronización en curso; espera a que termine antes de cerrar",

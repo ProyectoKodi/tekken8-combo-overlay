@@ -6,7 +6,7 @@
 //! El estado vive en Rust (`VideoState`) para compartir entre comandos y atajos.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Emitter, Manager, WebviewWindow, WebviewWindowBuilder, WebviewUrl};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindowBuilder, WebviewUrl};
 use crate::storage;
 
 /// Etiqueta estable de la ventana. Nunca se crean dos instancias.

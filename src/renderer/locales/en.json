@@ -91,6 +91,7 @@
     "ui_close": "Got it, close guide",
     "hotkey_f6": "Previous combo in the practice bar (drill mode).",
     "hotkey_f7": "Next combo in the practice bar (drill mode).",
+    "hotkey_f4": "Show / Hide the controller overlay (fixed key).",
     "backups": "Backups",
     "no_backups": "No backups yet (they are created automatically every 7 days)",
     "restore": "Restore"
@@ -103,6 +104,7 @@
     "exported": "Profile exported",
     "imported": "Profile imported",
     "import_error": "Failed to import profile",
+    "export_error": "Failed to export profile",
     "sync_done": "Synced {{total}} characters · {{nuevos}} new",
     "sync_failed": "{{count}} failed: {{names}}",
     "sync_running": "Sync in progress; wait for it to finish before closing",

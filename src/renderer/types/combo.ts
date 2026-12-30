@@ -65,7 +65,6 @@ export function normalizeCharName(name: string): string {
   return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-export const TAG_LABELS_ES: Record<string, string> = { Heat: 'Heat', Wall: 'Pared', Rage: 'Rage', CH: 'Counter', Crouch: 'Agachado', Standing: 'De pie', 'No Wall': 'Sin pared' }
 export const DIFFICULTY_LABELS_ES: Record<string, string> = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' }
 
 export const CHARACTER_SLUGS: Record<string, string> = {

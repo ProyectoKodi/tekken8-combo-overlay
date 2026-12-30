@@ -6,8 +6,6 @@
 
 use std::time::Duration;
 
-use reqwest::redirect::Policy;
-use reqwest::Url;
 
 pub const MAX_RESPONSE_BYTES: usize = 10 * 1024 * 1024;
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);

@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
-use serde_json::{json, Value};
+use serde_json::Value;
 
 use crate::combos;
 use crate::discord;
@@ -93,18 +93,7 @@ impl SyncGuard {
 
 impl Drop for SyncGuard {
     fn drop(&mut self) {
-        eprintln!(
-            "[F4.9.2.5.1][SYNC_GUARD][DROP_ENTER] SYNC_RUNNING_antes={}",
-            SYNC_RUNNING.load(Ordering::Relaxed)
-        );
-
-        // Operación de liberación existente, sin modificar.
         SYNC_RUNNING.store(false, Ordering::Release);
-
-        eprintln!(
-            "[F4.9.2.5.1][SYNC_GUARD][DROP_EXIT] SYNC_RUNNING_despues={}",
-            SYNC_RUNNING.load(Ordering::Relaxed)
-        );
     }
 }
 
@@ -384,20 +373,8 @@ pub async fn sync_all_characters(app: tauri::AppHandle) -> Result<SyncResult, St
             break;
         }
 
-        // [F4.9.2.5.1] Registro inmediatamente antes del await crítico.
-        eprintln!(
-            "[F4.9.2.5.1][SYNC][BEFORE_AWAIT] url={} pages={}",
-            url, pages
-        );
-
         let outcome =
             http_client::fetch_text_with_retry(&url, combos::SOURCE_HOST, None, None).await?;
-
-        // [F4.9.2.5.1] Solo se alcanza si el await se reanuda sin error.
-        eprintln!(
-            "[F4.9.2.5.1][SYNC][AFTER_AWAIT] url={} pages={}",
-            url, pages
-        );
 
         let page = match outcome {
             http_client::FetchOutcome::Downloaded(page) => page,

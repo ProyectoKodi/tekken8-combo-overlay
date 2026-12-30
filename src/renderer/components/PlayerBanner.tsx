@@ -47,12 +47,23 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
   // Exportar/importar perfil (vive aquí, en el banner, como pidió el usuario)
   const handleExport = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    const res = await window.electronAPI.exportProfile()
-    if (res.ok) pushToast(t('toasts.exported'), 'ok')
+    try {
+      const res = await window.electronAPI.exportProfile()
+      if (res.ok) pushToast(t('toasts.exported'), 'ok')
+      else if (res.error && res.error !== 'Cancelado') pushToast(t('toasts.export_error'), 'error')
+    } catch {
+      pushToast(t('toasts.export_error'), 'error')
+    }
   }
   const handleImport = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    const res = await window.electronAPI.importProfile()
+    let res: { ok: boolean; error?: string }
+    try {
+      res = await window.electronAPI.importProfile()
+    } catch {
+      pushToast(t('toasts.import_error'), 'error')
+      return
+    }
     if (res.ok) {
       // El perfil trae favoritos y preferencias (tema, idioma, ficha de rango)
       await useOverlayStore.getState().loadFavorites()
@@ -148,7 +159,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
 
           {(profile.steamId || profile.steamUser) && (
             <div className="flex min-w-0 items-center gap-1.5 font-hud text-[11px] text-t8-text">
-              {profile.steamId && (
+              {profile.steamId && /^7656119\d{10}$/.test(profile.steamId) && (
                 <button
                   onClick={() => window.electronAPI.openExternal(`https://steamcommunity.com/profiles/${profile.steamId}`)}
                   className="min-w-0 truncate font-mono text-t8-text-2 underline-offset-2 hover:text-t8-text hover:underline"
@@ -156,6 +167,11 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
                 >
                   Steam ID: {profile.steamId}
                 </button>
+              )}
+              {profile.steamId && !/^7656119\d{10}$/.test(profile.steamId) && (
+                <span className="min-w-0 truncate font-mono text-t8-text-2" title={t('profile.steam_id')}>
+                  Steam ID: {profile.steamId}
+                </span>
               )}
               {profile.steamId && profile.steamUser && <span className="text-t8-text-2">·</span>}
               {profile.steamUser && <span className="truncate font-semibold">{profile.steamUser}</span>}
