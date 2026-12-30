@@ -1630,6 +1630,7 @@ fn rank_data_conserva_tekken_id_y_steam_user() {
     let rank = json!({
         "tekkenIdCode": "3ABC-DEFG-HIJK",
         "steamUser": "LuciaPlayer",
+        "steamId": "76561198000000000",
         "rank": "Fujin"
     });
     set_user_pref_in(tmp.path(), "rankData", rank).unwrap();
@@ -1638,6 +1639,7 @@ fn rank_data_conserva_tekken_id_y_steam_user() {
     let saved = prefs.rank_data.expect("rankData guardado");
     assert_eq!(saved.tekken_id_code, "3ABC-DEFG-HIJK");
     assert_eq!(saved.steam_user.as_deref(), Some("LuciaPlayer"));
+    assert_eq!(saved.steam_id.as_deref(), Some("76561198000000000"));
 
     // Un perfil antiguo sin steamUser sigue cargando (campo opcional).
     set_user_pref_in(tmp.path(), "rankData", json!({ "rank": "Garyu" })).unwrap();

@@ -192,6 +192,9 @@ pub struct RankData {
     /// F4.20-F: usuario de Steam introducido a mano (no se conecta a Steam).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steam_user: Option<String>,
+    /// SteamID64 (17 dígitos) introducido a mano; sin este campo serde lo descartaba al guardar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steam_id: Option<String>,
     /// Enlace https al perfil público del jugador (lo pega el usuario; la app no lo consulta).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile_url: Option<String>,
@@ -220,6 +223,7 @@ impl Default for RankData {
             last_seen: String::new(),
             background: None,
             steam_user: None,
+            steam_id: None,
             profile_url: None,
             ewgf_api_key: None,
         }
