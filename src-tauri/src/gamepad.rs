@@ -4,7 +4,6 @@
 // abiertas después). Sin crates: XInput es una DLL del sistema.
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
-use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 
 /// Evento con el estado del mando (`GamepadPayload`).
 pub const EVENT_GAMEPAD_STATE: &str = "gamepad-state";
@@ -12,7 +11,6 @@ pub const EVENT_GAMEPAD_STATE: &str = "gamepad-state";
 pub const GAMEPAD_LABEL: &str = "gamepad";
 /// Tecla que muestra u oculta la ventana del mando.
 /// shortcut: fija y no configurable; añadirla a `hotkeys.rs` si se necesita cambiarla.
-const TOGGLE_ACCELERATOR: &str = "F4";
 const POLL_MS: u64 = 16;
 const HEARTBEAT_MS: u128 = 500;
 /// Tamaño lógico de la ventana y separación con el borde inferior.
@@ -47,20 +45,6 @@ impl GamepadPayload {
             stick_ry: 0,
         }
     }
-}
-
-/// Registra F4 como atajo global que muestra u oculta la ventana del mando.
-pub fn register_toggle(app: &AppHandle) -> Result<(), String> {
-    app.global_shortcut()
-        .on_shortcut(TOGGLE_ACCELERATOR, |handle, _shortcut, event| {
-            if event.state != ShortcutState::Pressed {
-                return;
-            }
-            if let Err(err) = toggle_window(handle) {
-                eprintln!("[gamepad] no se pudo alternar la ventana del mando: {err}");
-            }
-        })
-        .map_err(|err| err.to_string())
 }
 
 /// Muestra la ventana del mando si está oculta y la cierra si ya está abierta.

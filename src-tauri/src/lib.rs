@@ -200,9 +200,6 @@ pub fn run() {
             app.manage(practice::PracticeState::default());
             // Mando Xbox: sondeo en segundo plano para el indicador de práctica
             gamepad::start(app.handle().clone());
-            if let Err(err) = gamepad::register_toggle(app.handle()) {
-                eprintln!("[gamepad] no se pudo registrar F4: {err}");
-            }
             // Sin este registro, `open_video`/`get_pending_video` fallan con
             // «state not managed» y la ventana de vídeo nunca se abre.
             app.manage(video::VideoState::default());

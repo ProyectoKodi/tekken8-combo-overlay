@@ -7,6 +7,7 @@
   "actions": {
     "recent": "🕒 Recent",
     "focus": "🎯 Focus",
+    "copy_list": "Copy combo list",
     "reload": "↻ Reload",
     "save": "Save",
     "copy": "📋 Copy",
@@ -91,7 +92,7 @@
     "ui_close": "Got it, close guide",
     "hotkey_f6": "Previous combo in the practice bar (drill mode).",
     "hotkey_f7": "Next combo in the practice bar (drill mode).",
-    "hotkey_f4": "Show / Hide the controller overlay (fixed key).",
+    "hotkey_f4": "Show / Hide the controller overlay.",
     "backups": "Backups",
     "no_backups": "No backups yet (they are created automatically every 7 days)",
     "restore": "Restore"
@@ -104,6 +105,9 @@
     "exported": "Profile exported",
     "imported": "Profile imported",
     "import_error": "Failed to import profile",
+    "offline": "No connection: combo reloads will not work",
+    "online": "Connection restored",
+    "list_copied": "Combo list copied",
     "export_error": "Failed to export profile",
     "sync_done": "Synced {{total}} characters · {{nuevos}} new",
     "sync_failed": "{{count}} failed: {{names}}",
@@ -185,6 +189,7 @@
     "minimize": "Minimize",
     "close_window": "Close",
     "sync_all": "Sync all characters",
+    "export_card": "Export card (PNG)",
     "export_profile": "Export profile",
     "import_profile": "Import profile",
     "edit_profile": "Edit profile",
@@ -253,6 +258,7 @@
     "clear": "Clear search"
   },
   "sync": {
+    "confirm": "Click again to confirm",
     "not_loaded": "No library",
     "loading_cache": "Loading",
     "loaded_cache": "Local",
@@ -358,6 +364,7 @@
     "matches": "Matches",
     "combos_learned": "Combos learned",
     "top_characters": "Most advanced",
+    "rank_history": "Rank history",
     "open_profile": "Open profile",
     "load_battles": "Load matches",
     "loading": "Loading…",
@@ -532,10 +539,12 @@
     "personal_safe": "Your personal data stays untouched."
   },
   "hud": {
-    "title": "Modular HUD",
     "gamepad_title": "Xbox pad",
     "gamepad_opacity": "Opacity",
+    "auto_sync": "Update outdated combos on startup",
+    "gamepad_map": "Button mapping",
     "gamepad_scale": "Size",
+    "title": "Modular HUD",
     "open_settings": "HUD settings",
     "restore": "Restore",
     "close": "Close",

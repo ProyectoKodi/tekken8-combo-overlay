@@ -22,7 +22,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
 use crate::storage::{self, StorageError};
 
 /// Acciones reasignables de `src/main/hotkeys.ts:4`.
-pub const HOTKEY_ACTIONS: [&str; 5] = [
+pub const HOTKEY_ACTIONS: [&str; 6] = [
+    "toggleGamepad",
     "toggleClickThrough",
     "toggleOverlay",
     "streamerMode",
@@ -32,7 +33,8 @@ pub const HOTKEY_ACTIONS: [&str; 5] = [
 
 /// `DEFAULT_HOTKEYS` de `src/main/hotkeys.ts:14-20`. No se inventa ninguna
 /// correspondencia: el orden y las teclas son los del código heredado.
-pub const DEFAULT_HOTKEYS: [(&str, &str); 5] = [
+pub const DEFAULT_HOTKEYS: [(&str, &str); 6] = [
+    ("toggleGamepad", "F4"),
     ("toggleClickThrough", "F8"),
     ("toggleOverlay", "F9"),
     ("streamerMode", "F3"),
@@ -44,7 +46,8 @@ pub const DEFAULT_HOTKEYS: [(&str, &str); 5] = [
 const MAX_ACCELERATOR_LEN: usize = 30;
 
 /// Acciones con registro global real (el resto solo persiste configuración).
-pub const REGISTERED_ACTIONS: [&str; 5] = [
+pub const REGISTERED_ACTIONS: [&str; 6] = [
+    "toggleGamepad",
     "toggleOverlay",
     "toggleClickThrough",
     "streamerMode",
@@ -414,6 +417,11 @@ fn register_action(app: &AppHandle, action: &str, accelerator: &str) -> Result<(
                         let _ = crate::hotkeys::toggle_click_through(handle, &window);
                     }
                 }
+                "toggleGamepad" => {
+                    if let Err(err) = crate::gamepad::toggle_window(handle) {
+                        eprintln!("[hotkeys] no se pudo alternar la ventana del mando: {err}");
+                    }
+                }
                 "streamerMode" => {
                     let _ = handle.emit(EVENT_STREAMER_MODE, ());
                 }
@@ -473,7 +481,7 @@ mod tests {
     #[test]
     fn defaults_son_los_del_proyecto_heredado() {
         let defaults = default_hotkeys();
-        assert_eq!(defaults.len(), 5);
+        assert_eq!(defaults.len(), 6);
         for (action, accel) in DEFAULT_HOTKEYS {
             assert_eq!(defaults.get(action).map(String::as_str), Some(accel));
         }

@@ -9,6 +9,7 @@ import InstallerIntegrity from './InstallerIntegrity'
 
 /** Acciones reasignables y sus descripciones (reutilizan help.hotkey_*). */
 const ACTIONS: Array<{ id: string; descKey: string }> = [
+  { id: 'toggleGamepad', descKey: 'help.hotkey_f4' },
   { id: 'toggleClickThrough', descKey: 'help.hotkey_f8' },
   { id: 'toggleOverlay', descKey: 'help.hotkey_f9' },
   { id: 'streamerMode', descKey: 'help.hotkey_f3' },
@@ -104,7 +105,6 @@ export default function HelpModal({ onClose }: { onClose: () => void }) {
                 <HotkeyRow key={a.id} action={a.id} descKey={a.descKey} />
               ))}
             </ul>
-            <p className="mt-2 text-[10px] text-sky-200/80"><span className="font-mono font-bold">F4</span> — {t('help.hotkey_f4')}</p>
             <p className="mt-2 text-[9px] text-white/35 leading-snug">{t('hotkeys.hint')}</p>
           </div>
 

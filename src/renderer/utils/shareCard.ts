@@ -25,7 +25,7 @@ const H = 560
 const ACCENT = '#fbbf24'
 const SUCCESS = '#34d399'
 
-function loadImg(src: string): Promise<HTMLImageElement | null> {
+export function loadImg(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image()
     img.onload = () => resolve(img)

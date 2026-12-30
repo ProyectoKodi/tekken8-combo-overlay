@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
+import { cacheAgeLabel } from '../utils/cacheAge'
 import { CHARACTER_SLUGS, ROUTINE_ID, normalizeCharName } from '../types/combo'
 import type { CharacterMeta, ComboProgress } from '../types/characterMeta'
 import { generateProgressCard } from '../utils/shareCard'
@@ -15,8 +16,9 @@ import RosterGrid from './RosterGrid'
 function freshnessDot(fetchedAt: number | undefined, t: (path: string) => string): { color: string; title: string } | null {
   if (!fetchedAt) return null
   const ageH = (Date.now() - fetchedAt) / 3600000
-  if (ageH < 24) return { color: 'bg-t8-success', title: t('labels.cache_fresh') }
-  return { color: ageH < 72 ? 'bg-t8-warning' : 'bg-t8-error/70', title: t('labels.cache_stale') }
+  const age = cacheAgeLabel(Date.now() - fetchedAt)
+  if (ageH < 24) return { color: 'bg-t8-success', title: `${t('labels.cache_fresh')} · ${age}` }
+  return { color: ageH < 72 ? 'bg-t8-warning' : 'bg-t8-error/70', title: `${t('labels.cache_stale')} · ${age}` }
 }
 
 // ── Modo completo: escenario 1P con retrato, ficha y roster a la derecha ──

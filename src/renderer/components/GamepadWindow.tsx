@@ -31,7 +31,7 @@ export default function GamepadWindow() {
   return (
     <div className="flex h-full w-full items-center justify-center bg-transparent">
       <div style={{ opacity: prefs.opacity, transform: `scale(${prefs.scale})` }}>
-        <GamepadPad />
+        <GamepadPad padMap={prefs.padMap} />
       </div>
     </div>
   )

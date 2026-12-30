@@ -36,3 +36,10 @@ test('el gatillo derecho por encima del umbral enciende HK', () => {
 test('varios botones a la vez se devuelven todos', () => {
   assert.deepEqual(pressedPadButtons({ ...idle, buttons: XINPUT_BUTTON.X | XINPUT_BUTTON.A }), ['LP', 'LK'])
 })
+
+test('un mapa personalizado cambia el botón del mando que dispara cada botón de Tekken', () => {
+  const map = { LP: 'A', MP: 'Y', HP: 'RB', LK: 'X', MK: 'B' } as const
+  assert.deepEqual(pressedPadButtons({ ...idle, buttons: XINPUT_BUTTON.A }, map), ['LP'])
+  assert.deepEqual(pressedPadButtons({ ...idle, buttons: XINPUT_BUTTON.X }, map), ['LK'])
+  assert.deepEqual(pressedPadButtons({ ...idle, buttons: XINPUT_BUTTON.X }), ['LP'])
+})

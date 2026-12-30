@@ -146,11 +146,11 @@ function createTauriBridge(): DesktopApi {
     fetchCombos: (character: string) => invoke<FetchResult>('fetch_combos', { character }),
     getDynamicCharacters: () => invoke<Record<string, string>>('get_dynamic_characters'),
     clearCache: (character?: string) => invoke<boolean>('clear_cache', { character }),
-    syncAllCharacters: () =>
     onComboRefreshProgress: (cb: (p: { character: string; page: number; maxPages: number }) => void) =>
       subscribeTauriEvent<{ character: string; page: number; maxPages: number }>('combos-progress', (payload) => cb(payload)),
     refreshCharacterCombos: (character: string, slug: string) =>
       invoke<number>('refresh_character_combos', { character, slug }),
+    syncAllCharacters: () =>
       invoke<{
         state: string
         total: number

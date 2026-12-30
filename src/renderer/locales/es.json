@@ -7,6 +7,7 @@
   "actions": {
     "recent": "🕒 Recientes",
     "focus": "🎯 Enfoque",
+    "copy_list": "Copiar lista de combos",
     "reload": "↻ Recargar",
     "save": "Guardar",
     "copy": "📋 Copiar",
@@ -91,7 +92,7 @@
     "ui_close": "Entendido, cerrar guía",
     "hotkey_f6": "Combo anterior en la barra de práctica (modo drill).",
     "hotkey_f7": "Combo siguiente en la barra de práctica (modo drill).",
-    "hotkey_f4": "Mostrar / Ocultar el overlay del mando (tecla fija).",
+    "hotkey_f4": "Mostrar / Ocultar el overlay del mando.",
     "backups": "Respaldos",
     "no_backups": "Aún no hay respaldos (se crean automáticamente cada 7 días)",
     "restore": "Restaurar"
@@ -104,6 +105,9 @@
     "exported": "Perfil exportado",
     "imported": "Perfil importado",
     "import_error": "Error al importar el perfil",
+    "offline": "Sin conexión: las recargas de combos no funcionarán",
+    "online": "Conexión recuperada",
+    "list_copied": "Lista de combos copiada",
     "export_error": "Error al exportar el perfil",
     "sync_done": "Sincronizados {{total}} personajes · {{nuevos}} nuevos",
     "sync_failed": "Fallaron {{count}} personajes: {{names}}",
@@ -185,6 +189,7 @@
     "minimize": "Minimizar",
     "close_window": "Cerrar",
     "sync_all": "Sincronizar todos los personajes",
+    "export_card": "Exportar tarjeta (PNG)",
     "export_profile": "Exportar perfil",
     "import_profile": "Importar perfil",
     "edit_profile": "Editar perfil",
@@ -253,6 +258,7 @@
     "clear": "Limpiar búsqueda"
   },
   "sync": {
+    "confirm": "Pulsa de nuevo para confirmar",
     "not_loaded": "Sin biblioteca",
     "loading_cache": "Cargando",
     "loaded_cache": "Local",
@@ -358,6 +364,7 @@
     "matches": "Partidas",
     "combos_learned": "Combos aprendidos",
     "top_characters": "Más avanzados",
+    "rank_history": "Historial de rango",
     "open_profile": "Abrir perfil",
     "load_battles": "Cargar partidas",
     "loading": "Cargando…",
@@ -532,10 +539,12 @@
     "personal_safe": "Tus datos personales permanecen intactos."
   },
   "hud": {
-    "title": "HUD modular",
     "gamepad_title": "Mando Xbox",
     "gamepad_opacity": "Opacidad",
+    "auto_sync": "Actualizar combos obsoletos al iniciar",
+    "gamepad_map": "Asignación de botones",
     "gamepad_scale": "Tamaño",
+    "title": "HUD modular",
     "open_settings": "Configuración del HUD",
     "restore": "Restaurar",
     "close": "Cerrar",

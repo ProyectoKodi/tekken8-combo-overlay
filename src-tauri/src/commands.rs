@@ -1474,7 +1474,7 @@ mod contract_tests {
         );
         // Los defaults no personalizados siguen presentes.
         assert_eq!(map.get("toggleClickThrough").map(String::as_str), Some("F8"));
-        assert_eq!(map.len(), 5);
+        assert_eq!(map.len(), 6);
         // Serializa como objeto JSON, no como lista de pares.
         let value = serde_json::to_value(&map).unwrap();
         assert!(value.is_object());

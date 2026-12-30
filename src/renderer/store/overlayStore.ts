@@ -7,6 +7,7 @@ import { bannerPortrait } from '../utils/bannerAssets'
 import { HUD_KEY, defaultHudConfig, parseHudConfig, type HudConfig } from '../hud/hudLayout'
 import { pendingNewsEntries, pendingNewsNames, pendingNewsTotal } from '../../shared/pendingNews'
 import { WINDOW_SIZES_KEY, parseWindowSizes, type WindowSize } from '../utils/windowSize'
+import { appendRankSnapshot, readRankHistory, writeRankHistory } from '../utils/rankHistory'
 
 export type ThemeColor = 'dorado' | 'azul' | 'rojo' | 'verde'
 /** Temas antiguos que se mapean a los nuevos al cargar preferencias. */
@@ -342,7 +343,10 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
     tekkenId: '',
     setTekkenId: (id) => { persistPreference('tekkenId', id, () => get().tekkenId, (v) => set({ tekkenId: v })) },
     rankData: null,
-    setRankData: (data) => { persistPreference('rankData', data, () => get().rankData, (v) => set({ rankData: v })) },
+    setRankData: (data) => {
+      persistPreference('rankData', data, () => get().rankData, (v) => set({ rankData: v }))
+      if (data) writeRankHistory(appendRankSnapshot(readRankHistory(), data, new Date().toISOString().slice(0, 10)))
+    },
     incrementWin: () => {
         const previous = get().rankData;
         if (!previous) return;

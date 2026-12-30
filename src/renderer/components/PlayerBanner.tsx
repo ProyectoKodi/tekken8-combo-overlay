@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RankData } from '../types/rank'
 import { bannerBackground, bannerPortrait, bannerRankArt } from '../utils/bannerAssets'
+import { fighterImage } from '../utils/fighterData'
+import { generateProfileCard } from '../utils/profileCard'
 import { playerDisplayName } from '../utils/bannerLookup'
 import { useOverlayStore } from '../store/overlayStore'
 import { pushToast } from '../store/toastStore'
@@ -41,19 +43,42 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
   // nunca se queda en negro.
   const background = bgFailed || !customBg ? autoBg : customBg
   useEffect(() => { setBgFailed(false) }, [customBg, profile.background])
-  const portrait = useMemo(() => customPortraitUrl || bannerPortrait(profile.mainChar), [customPortraitUrl, profile.mainChar])
+  const portrait = useMemo(() => customPortraitUrl || fighterImage(profile.mainChar) || bannerPortrait(profile.mainChar), [customPortraitUrl, profile.mainChar])
   const rankArt = useMemo(() => bannerRankArt(profile.rank), [profile.rank])
 
   // Exportar/importar perfil en archivo JSON (sin diálogo nativo: descarga y selector del navegador).
   // La clave de ewgf nunca sale en el archivo: es un secreto personal.
   const importInputRef = useRef<HTMLInputElement>(null)
+  const handleCard = async (e: React.MouseEvent) => {
+    e.stopPropagation()
+    try {
+      const blob = await generateProfileCard(profile, portrait)
+      if (!blob) throw new Error('canvas')
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `tekken8-perfil-${Date.now()}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+      pushToast(t('toasts.exported'), 'ok')
+    } catch {
+      pushToast(t('toasts.export_error'), 'error')
+    }
+  }
   const setRankData = useOverlayStore((s) => s.setRankData)
   const handleExport = (e: React.MouseEvent) => {
     e.stopPropagation()
     try {
-      const res = await window.electronAPI.exportProfile()
-      if (res.ok) pushToast(t('toasts.exported'), 'ok')
-      else if (res.error && res.error !== 'Cancelado') pushToast(t('toasts.export_error'), 'error')
+      const data: Record<string, unknown> = { ...profile }
+      delete data.ewgfApiKey
+      const blob = new Blob([JSON.stringify({ app: 'tekken8-combo-overlay', version: 1, profile: data }, null, 2)], { type: 'application/json' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `tekken8-perfil-${Date.now()}.json`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+      pushToast(t('toasts.exported'), 'ok')
     } catch {
       pushToast(t('toasts.export_error'), 'error')
     }
@@ -73,7 +98,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
       // Se conserva la clave ewgf local: el archivo no la contiene
       setRankData({ ...data, ewgfApiKey: profile.ewgfApiKey })
       pushToast(t('toasts.imported'), 'ok')
-    } else if (res.error && res.error !== 'Cancelado') {
+    } catch {
       pushToast(t('toasts.import_error'), 'error')
     }
   }
@@ -136,14 +161,17 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
                 >
                   ⋯
                 </button>
+                <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />
                 {menuOpen && (
                   <div role="menu" className="absolute right-0 top-full z-10 mt-1 flex flex-col overflow-hidden rounded-t8 border border-t8-border-hi bg-t8-graphite shadow-t8-card">
                     <button role="menuitem" onClick={(e) => { setMenuOpen(false); void handleExport(e) }} className="cursor-pointer whitespace-nowrap px-3 py-1.5 text-left font-hud text-[10px] uppercase tracking-wider text-t8-text hover:bg-white/5">
                       {t('tips.export_profile')}
                     </button>
+                    <button role="menuitem" onClick={(e) => { setMenuOpen(false); void handleCard(e) }} className="cursor-pointer whitespace-nowrap px-3 py-1.5 text-left font-hud text-[10px] uppercase tracking-wider text-t8-text-2 hover:bg-white/5 hover:text-t8-text">
+                      {t('tips.export_card')}
+                    </button>
                     <button role="menuitem" onClick={(e) => { setMenuOpen(false); void handleImport(e) }} className="cursor-pointer whitespace-nowrap px-3 py-1.5 text-left font-hud text-[10px] uppercase tracking-wider text-t8-text hover:bg-white/5">
                       {t('tips.import_profile')}
-                <input ref={importInputRef} type="file" accept="application/json,.json" className="hidden" onChange={onImportFile} />
                     </button>
                   </div>
                 )}
@@ -181,6 +209,15 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
               {profile.steamId && profile.steamUser && <span className="text-t8-text-2">·</span>}
               {profile.steamUser && <span className="truncate font-semibold">{profile.steamUser}</span>}
             </div>
+          )}
+
+          {profile.profileUrl && /^https:\/\//i.test(profile.profileUrl) && (
+            <button
+              onClick={() => window.electronAPI.openExternal(profile.profileUrl ?? '')}
+              className="w-fit font-hud text-[10px] uppercase tracking-wider text-t8-text-2 underline-offset-2 hover:text-t8-text hover:underline"
+            >
+              {t('stats.open_profile')}
+            </button>
           )}
 
           {profile.message && (

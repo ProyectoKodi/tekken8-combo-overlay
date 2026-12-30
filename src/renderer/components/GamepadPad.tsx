@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { pressedAuxInputs, pressedPadButtons, XINPUT_BUTTON, type GamepadState, type PadButton } from '../utils/gamepadPad'
+import { pressedAuxInputs, pressedPadButtons, XINPUT_BUTTON, type GamepadState, type PadButton, type PadMap } from '../utils/gamepadPad'
 
 // Geometría y colores tomados de ruaix/xbox-overlay (internal/render/controller.go):
 // lienzo 360×264, control blanco clásico (Xbox One). Los botones sin asignar en Tekken
@@ -21,7 +21,7 @@ function Lit({ on, color, children }: { on: boolean; color: string; children: Re
   return <g style={on ? { filter: `drop-shadow(0 0 5px ${color})` } : undefined}>{children}</g>
 }
 
-export default function GamepadPad() {
+export default function GamepadPad({ padMap }: { padMap?: PadMap }) {
   const [pad, setPad] = useState<GamepadState | null>(null)
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function GamepadPad() {
   const connected = !!pad?.connected
   const buttons = pad?.buttons ?? 0
   const down = (mask: number) => (buttons & mask) !== 0
-  const pressed = new Set<PadButton>(pad ? pressedPadButtons(pad) : [])
+  const pressed = new Set<PadButton>(pad ? pressedPadButtons(pad, padMap) : [])
   const aux = pad ? pressedAuxInputs(pad) : { lb: false, lt: false }
   const ltValue = (pad?.leftTrigger ?? 0) / 255
   const rtValue = (pad?.rightTrigger ?? 0) / 255

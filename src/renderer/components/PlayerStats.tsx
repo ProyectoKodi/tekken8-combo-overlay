@@ -3,6 +3,7 @@ import { useOverlayStore } from '../store/overlayStore'
 import { winRateOf, type RankData } from '../types/rank'
 import { countBattles, ewgfErrorKey, ewgfPlayerCode } from '../utils/ewgf'
 import Button from './ui/Button'
+import { readRankHistory, type RankSnapshot } from '../utils/rankHistory'
 
 type Progress = Record<string, { learned: number; total: number }>
 
@@ -30,6 +31,7 @@ export default function PlayerStats({ profile }: { profile: RankData }) {
   // Solo https: el enlace lo pega el usuario y no se abre nada más
   const safeUrl = profile.profileUrl && /^https:\/\//i.test(profile.profileUrl) ? profile.profileUrl : ''
   const matches = (profile.wins ?? 0) + (profile.losses ?? 0)
+  const history = useMemo(() => readRankHistory(), [profile.rank, profile.points])
 
   // Partidas recientes de ewgf: solo si el usuario pegó su propia clave
   const [battles, setBattles] = useState<{ status: 'idle' | 'loading' | 'done' | 'error'; count?: number | null; errorKey?: string }>({ status: 'idle' })
@@ -82,11 +84,30 @@ export default function PlayerStats({ profile }: { profile: RankData }) {
           )}
         </span>
       )}
+      {history.length >= 2 && <RankSparkline history={history} label={t('stats.rank_history')} />}
       {safeUrl && (
         <Button size="xs" className="ml-auto" onClick={() => window.electronAPI.openExternal(safeUrl)}>
           {t('stats.open_profile')}
         </Button>
       )}
     </div>
+  )
+}
+
+/** Gráfica mínima de los puntos guardados en cada cambio de rango. */
+function RankSparkline({ history, label }: { history: RankSnapshot[]; label: string }) {
+  const values = history.map((h) => h.points)
+  const min = Math.min(...values)
+  const span = Math.max(...values) - min || 1
+  const points = values.map((v, i) => `${(i / (values.length - 1)) * 100},${100 - ((v - min) / span) * 100}`).join(' ')
+  const last = history[history.length - 1]
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className="uppercase tracking-wider text-t8-text-2/60">{label}</span>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-5 w-24 text-t8-red" aria-hidden="true">
+        <polyline points={points} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <span className="font-mono text-t8-text">{last.rank} {last.points}</span>
+    </span>
   )
 }

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { normalizeGamepadPrefs, readGamepadPrefs, writeGamepadPrefs, type GamepadPrefs } from '../utils/gamepadPrefs'
+import { DEFAULT_PAD_MAP, PAD_SOURCES, type PadMap, type PadSource } from '../utils/gamepadPad'
+import { readAutoSyncEnabled, writeAutoSyncEnabled } from '../utils/autoSync'
 import {
   HUD_PANELS,
   HUD_PRESET_IDS,
@@ -27,6 +29,7 @@ import Icon from './ui/Icon'
  */
 export default function HudSettings() {
   const [gamepadPrefs, setGamepadPrefs] = useState<GamepadPrefs>(readGamepadPrefs)
+  const [autoSync, setAutoSync] = useState(readAutoSyncEnabled)
   const updateGamepad = (patch: Partial<GamepadPrefs>) => {
     const next = normalizeGamepadPrefs({ ...gamepadPrefs, ...patch })
     setGamepadPrefs(next)
@@ -176,6 +179,25 @@ export default function HudSettings() {
             <input type="range" min={0.6} max={1} step={0.05} value={gamepadPrefs.scale} onChange={(e) => updateGamepad({ scale: parseFloat(e.target.value) })} className="h-1 w-24 cursor-pointer accent-[#D52B24]" />
           </label>
         </div>
+        <div className="mt-2 flex flex-wrap items-center gap-3 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+          <span>{t('hud.gamepad_map')}</span>
+          {(Object.keys(DEFAULT_PAD_MAP) as (keyof PadMap)[]).map((name) => (
+            <label key={name} className="flex cursor-pointer items-center gap-1">
+              {name}
+              <select
+                value={gamepadPrefs.padMap[name]}
+                onChange={(e) => updateGamepad({ padMap: { ...gamepadPrefs.padMap, [name]: e.target.value as PadSource } })}
+                className="cursor-pointer rounded border border-t8-border bg-t8-graphite px-1 py-0.5 text-t8-text"
+              >
+                {PAD_SOURCES.map((source) => <option key={source} value={source}>{source}</option>)}
+              </select>
+            </label>
+          ))}
+        </div>
+        <label className="mt-2 flex cursor-pointer items-center gap-2 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+          <input type="checkbox" checked={autoSync} onChange={(e) => { writeAutoSyncEnabled(e.target.checked); setAutoSync(e.target.checked) }} className="cursor-pointer accent-[#D52B24]" />
+          {t('hud.auto_sync')}
+        </label>
       </div>
     </Modal>
   )

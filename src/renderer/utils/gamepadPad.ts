@@ -24,13 +24,11 @@ export const XINPUT_BUTTON = {
 // Umbral del gatillo (0–255) para considerarlo pulsado.
 export const TRIGGER_THRESHOLD = 30
 
-const BUTTON_MAP: ReadonlyArray<[PadButton, number]> = [
-  ['LP', XINPUT_BUTTON.X],
-  ['MP', XINPUT_BUTTON.Y],
-  ['HP', XINPUT_BUTTON.RB],
-  ['LK', XINPUT_BUTTON.A],
-  ['MK', XINPUT_BUTTON.B],
-]
+// Botón del mando que dispara cada botón de Tekken (configurable en el panel HUD).
+export type PadSource = 'A' | 'B' | 'X' | 'Y' | 'LB' | 'RB'
+export type PadMap = Record<Exclude<PadButton, 'HK'>, PadSource>
+export const PAD_SOURCES: readonly PadSource[] = ['A', 'B', 'X', 'Y', 'LB', 'RB']
+export const DEFAULT_PAD_MAP: PadMap = { LP: 'X', MP: 'Y', HP: 'RB', LK: 'A', MK: 'B' }
 
 // LB y LT no son botones de Tekken: solo se muestran iluminados en el panel.
 export function pressedAuxInputs(state: GamepadState): { lb: boolean; lt: boolean } {
@@ -41,11 +39,10 @@ export function pressedAuxInputs(state: GamepadState): { lb: boolean; lt: boolea
   }
 }
 
-export function pressedPadButtons(state: GamepadState): PadButton[] {
+export function pressedPadButtons(state: GamepadState, map: PadMap = DEFAULT_PAD_MAP): PadButton[] {
   if (!state.connected) return []
-  const pressed: PadButton[] = BUTTON_MAP
-    .filter(([, mask]) => (state.buttons & mask) !== 0)
-    .map(([name]) => name)
+  const pressed: PadButton[] = (Object.keys(map) as Exclude<PadButton, 'HK'>[])
+    .filter((name) => (state.buttons & XINPUT_BUTTON[map[name]]) !== 0)
   if (state.rightTrigger >= TRIGGER_THRESHOLD) pressed.push('HK')
   return pressed
 }

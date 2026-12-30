@@ -789,7 +789,7 @@ fn hotkeys_lectura_devuelve_defaults_completos() {
     let tmp = TempDir::new("hotkeys-defaults");
     let accels = hotkeys::get_hotkey_accelerators(tmp.path()).unwrap();
 
-    assert_eq!(accels.len(), 5);
+    assert_eq!(accels.len(), 6);
     assert_eq!(accels["toggleClickThrough"], "F8");
     assert_eq!(accels["toggleOverlay"], "F9");
     assert_eq!(accels["streamerMode"], "F3");
@@ -813,7 +813,7 @@ fn hotkeys_personalizados_se_persisten_y_completan_con_defaults() {
     let reread = hotkeys::get_hotkey_accelerators(tmp.path()).unwrap();
     assert_eq!(
         reread.len(),
-        5,
+        6,
         "la falta de un default se completa al leer"
     );
     assert_eq!(reread["toggleOverlay"], "Control+F9");
