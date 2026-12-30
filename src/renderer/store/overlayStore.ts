@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { getTranslation, Language } from '../locales'
 import type { Combo } from '../types/combo'
-import { ROUTINE_ID } from '../types/combo'
+import { CHARACTER_SLUGS, ROUTINE_ID } from '../types/combo'
 import { pushToast } from './toastStore'
 import { bannerPortrait } from '../utils/bannerAssets'
 import { HUD_KEY, defaultHudConfig, parseHudConfig, type HudConfig } from '../hud/hudLayout'
@@ -99,6 +99,8 @@ interface OverlayStore {
   fetchedAt: number | null
   loadCombos: (character: string) => Promise<void>
   refreshCombos: () => Promise<void>
+  comboRefreshPage: number
+  comboRefreshMax: number
   isEditingLayout: boolean
   toggleEditingLayout: () => void
   filters: FilterState
@@ -295,7 +297,33 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
         set({ error: (err as Error).message, loading: false })
       }
     },
-    refreshCombos: async () => { const char = get().selectedCharacter; if (!char) return; if (char === ROUTINE_ID) { await get().loadRoutine(); return } await window.electronAPI.clearCache(char); await get().loadCombos(char) },
+    refreshCombos: async () => {
+      const char = get().selectedCharacter
+      if (!char) return
+      if (char === ROUTINE_ID) { await get().loadRoutine(); return }
+      const slug = CHARACTER_SLUGS[char] ?? get().dynamicCharacters?.[char]
+      if (!slug) { pushToast(`No se encontró la página de combos de ${char}.`, 'error'); return }
+      // Si falla la descarga, la caché anterior se conserva y la lista sigue visible.
+      let total: number
+      const unsubProgress = window.electronAPI.onComboRefreshProgress((p) => {
+        if (p.character === char) set({ comboRefreshPage: p.page, comboRefreshMax: p.maxPages })
+      })
+      try {
+        total = await window.electronAPI.refreshCharacterCombos(char, slug)
+      } catch (err) {
+        pushToast(String((err as Error)?.message ?? err), 'error', 8000)
+        return
+      } finally {
+        unsubProgress()
+        set({ comboRefreshPage: 0, comboRefreshMax: 0 })
+      }
+      const before = get().combos.length
+      await get().loadCombos(char)
+      // Aproximación: diferencia de cantidad frente a la lista previa (no compara identidades).
+      const added = Math.max(0, get().combos.length - before)
+      pushToast(getTranslation(get().language, 'toasts.combos_reloaded', { char, n: total }), 'ok', 5000)
+      if (added > 0) pushToast(getTranslation(get().language, 'toasts.combos_reloaded_new', { n: added }), 'info', 5000)
+    },
 
     /** "Mi rutina": favoritos de todos los personajes cacheados, con separadores. */
     loadRoutine: async () => {
@@ -393,6 +421,8 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
   alwaysShowActions: false,
   setAlwaysShowActions: (v) => { persistPreference('alwaysShowActions', v, () => get().alwaysShowActions, (value) => set({ alwaysShowActions: value })) },
   restoreLastView: true,
+  comboRefreshPage: 0,
+  comboRefreshMax: 0,
   setRestoreLastView: (v) => { persistPreference('restoreLastView', v, () => get().restoreLastView, (value) => set({ restoreLastView: value })) },
   oled: false,
   setOled: (v) => { persistPreference('oled', v, () => get().oled, (value) => { set({ oled: value }); document.documentElement.classList.toggle('oled', value) }) },

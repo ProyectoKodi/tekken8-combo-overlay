@@ -113,6 +113,8 @@
     "hotkey_failed": "Não foi possível registrar {{accel}}; tente outra combinação",
     "hotkey_duplicate": "{{accel}} já está atribuído a outro atalho",
     "new_combos": "+{{n}} combos novos de {{char}}",
+    "combos_reloaded": "{{char}} recarregado: {{n}} combos",
+    "combos_reloaded_new": "{{n}} combos novos",
     "pending_news": "{{count}} combos novos para revisar: {{names}}",
     "discord_saved": "Preferência do Discord salva",
     "new_chars": "{{count}} personagens novos no site: {{names}}",

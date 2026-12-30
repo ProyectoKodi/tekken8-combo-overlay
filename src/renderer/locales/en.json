@@ -113,6 +113,8 @@
     "hotkey_failed": "Could not register {{accel}}; try another combination",
     "hotkey_duplicate": "{{accel}} is already assigned to another hotkey",
     "new_combos": "+{{n}} new {{char}} combos",
+    "combos_reloaded": "{{char}} reloaded: {{n}} combos",
+    "combos_reloaded_new": "{{n}} new combos",
     "pending_news": "{{count}} new combos to review: {{names}}",
     "discord_saved": "Discord preference saved",
     "new_chars": "{{count}} new characters on the site: {{names}}",

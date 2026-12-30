@@ -228,6 +228,7 @@ pub fn run() {
             commands::set_hotkey,
             commands::get_tekken_status,
             commands::set_opacity,
+            commands::refresh_character_combos,
             commands::toggle_click_through,
             commands::set_click_through_hover,
             commands::set_click_through_safe_height,

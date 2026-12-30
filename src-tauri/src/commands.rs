@@ -468,9 +468,8 @@ pub async fn sync_all_characters(app: tauri::AppHandle) -> Result<SyncResult, St
     let fetched_at = combos::now_ms();
     let mut updates: HashMap<String, (Vec<Combo>, u64)> = HashMap::new();
     let mut total = 0usize;
-    for (character, mut combos_for_character) in grouped {
-        let mut seen: HashSet<String> = HashSet::new();
-        combos_for_character.retain(|combo| seen.insert(combo.id.clone()));
+    for (character, list) in grouped {
+        let combos_for_character = combos::dedupe_by_id(list);
         total += combos_for_character.len();
         if !combos_for_character.is_empty() {
             updates.insert(character, (combos_for_character, fetched_at));
@@ -531,6 +530,77 @@ pub fn clear_cache(character: Option<String>) -> Result<bool, String> {
     let dir = store_dir()?;
     combos::clear_cached_combos(&dir, character.as_deref()).map_err(|e| e.to_string())?;
     Ok(true)
+}
+
+/// Progreso de la recarga de un personaje: una emisión por página descargada.
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ComboRefreshProgress {
+    character: String,
+    page: usize,
+    max_pages: usize,
+}
+
+/// Descarga solo los combos de un personaje (`/combos-{slug}/`) y reemplaza su caché.
+/// No toca a los demás personajes. Si la web no devuelve combos, la caché anterior se conserva.
+#[tauri::command]
+pub async fn refresh_character_combos(app: tauri::AppHandle, character: String, slug: String) -> Result<usize, String> {
+    let character = character.trim().to_string();
+    if character.is_empty() {
+        return Err("el personaje no puede estar vacío".to_string());
+    }
+    let dir = store_dir()?;
+
+    let mut url = combos::character_combos_url(&slug)?;
+    let mut visited: HashSet<String> = HashSet::new();
+    let mut collected: Vec<Combo> = Vec::new();
+    let mut pages = 0usize;
+    while pages < combos::CHARACTER_MAX_PAGES && visited.insert(url.clone()) {
+        let page = match http_client::fetch_text_with_retry(&url, combos::SOURCE_HOST, None, None)
+            .await?
+        {
+            http_client::FetchOutcome::Downloaded(page) => page,
+            http_client::FetchOutcome::NotModified { .. } => {
+                return Err("NOT_MODIFIED_UNEXPECTED".to_string())
+            }
+        };
+        collected.extend(combos::parse_combos_from_html(&page.body, &character)?);
+        pages += 1;
+        let _ = app.emit(
+            "combos-progress",
+            ComboRefreshProgress { character: character.clone(), page: pages, max_pages: combos::CHARACTER_MAX_PAGES },
+        );
+        match combos::next_page_url(&page.body, &page.url) {
+            Some(next) => url = next,
+            None => break,
+        }
+    }
+
+    let collected = combos::dedupe_by_id(collected);
+    if collected.is_empty() {
+        return Err(format!("La web no devolvió combos para {character}; se mantiene la caché anterior."));
+    }
+
+    // Novedades reales frente a la caché previa de este personaje (mismo criterio que la sincronización).
+    let previous: HashSet<String> = combos::load_all_cached_combos(&dir)
+        .ok()
+        .and_then(|mut all| all.remove(&character))
+        .unwrap_or_default()
+        .iter()
+        .map(combos::combo_fingerprint)
+        .collect();
+    let nuevas = combos::new_fingerprints(&previous, &collected);
+    let count = collected.len();
+    let mut updates: HashMap<String, (Vec<Combo>, u64)> = HashMap::new();
+    updates.insert(character.clone(), (collected, combos::now_ms()));
+    combos::replace_cache_entries(&dir, &updates)
+        .map_err(|err| format!("PERSISTENCE_FAILED: {err}"))?;
+
+    if let Err(err) = storage::record_pending_news_batch_in(&dir, &[(character, nuevas)]) {
+        // El aviso es secundario: la caché ya está escrita y es válida.
+        eprintln!("[refresh] no se pudieron registrar las novedades: {err}");
+    }
+    Ok(count)
 }
 
 /// --- Comandos de auto-lanzamiento ---
@@ -1306,6 +1376,28 @@ pub fn open_external(
 // Tests de contrato IPC (F4.11.1). Perfiles temporales aislados: nunca tocan
 // %APPDATA% ni datos reales.
 // ---------------------------------------------------------------------------
+
+#[cfg(test)]
+mod refresh_dedupe_tests {
+    use super::*;
+    use crate::models::Combo;
+
+    fn combo(id: &str, notation: &str) -> Combo {
+        Combo { id: id.to_string(), notation: notation.to_string(), ..Default::default() }
+    }
+
+    #[test]
+    fn dedupe_by_id_conserva_la_primera_aparicion() {
+        let out = combos::dedupe_by_id(vec![combo("a", "1"), combo("b", "2"), combo("a", "3")]);
+        let notations: Vec<&str> = out.iter().map(|c| c.notation.as_str()).collect();
+        assert_eq!(notations, vec!["1", "2"]);
+    }
+
+    #[test]
+    fn dedupe_by_id_vacio_sigue_vacio() {
+        assert!(combos::dedupe_by_id(Vec::new()).is_empty());
+    }
+}
 
 #[cfg(test)]
 mod contract_tests {

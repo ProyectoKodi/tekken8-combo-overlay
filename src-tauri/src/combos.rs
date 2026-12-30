@@ -328,7 +328,6 @@ pub fn parse_combos_from_html(html: &str, character: &str) -> Result<Vec<Combo>,
     }
 
     let mut combos: Vec<Combo> = Vec::new();
-    let mut seen: HashMap<String, usize> = HashMap::new();
 
     for block in combo_blocks(html) {
         let notation = match tag_content(block, "<p class=\"comboTxt") {
@@ -402,15 +401,10 @@ pub fn parse_combos_from_html(html: &str, character: &str) -> Result<Vec<Combo>,
             label: None,
         };
 
-        if let Some(index) = seen.get(&combo.id) {
-            combos[*index] = combo;
-        } else {
-            seen.insert(combo.id.clone(), combos.len());
-            combos.push(combo);
-        }
+        combos.push(combo);
     }
 
-    Ok(combos)
+    Ok(dedupe_by_id(combos))
 }
 
 /// Extrae el personaje de un bloque `li.combo-item` de la página general.
@@ -435,24 +429,22 @@ fn character_from_block(block: &str) -> Option<String> {
 /// elemento; nunca inventa un personaje.
 pub fn parse_all_combos_from_html(html: &str) -> Result<Vec<Combo>, String> {
     let mut all: Vec<Combo> = Vec::new();
-    let mut seen: HashMap<String, usize> = HashMap::new();
 
     for block in combo_blocks(html) {
         let character = match character_from_block(block) {
             Some(value) => value,
             None => continue,
         };
-        for combo in parse_combos_from_html(block, &character)? {
-            if let Some(index) = seen.get(&combo.id) {
-                all[*index] = combo;
-            } else {
-                seen.insert(combo.id.clone(), all.len());
-                all.push(combo);
-            }
-        }
+        all.extend(parse_combos_from_html(block, &character)?);
     }
 
-    Ok(all)
+    Ok(dedupe_by_id(all))
+}
+
+/// Regla única de deduplicación: conserva la primera aparición de cada id y el orden.
+pub fn dedupe_by_id(combos: Vec<Combo>) -> Vec<Combo> {
+    let mut seen: HashSet<String> = HashSet::new();
+    combos.into_iter().filter(|combo| seen.insert(combo.id.clone())).collect()
 }
 
 /// Detecta el enlace `rel="next"` real del HTML. La URL se valida contra el host
@@ -482,6 +474,24 @@ pub fn next_page_url(html: &str, current_url: &str) -> Option<String> {
         cursor = end;
     }
     None
+}
+
+/// Páginas máximas que se leen al refrescar un solo personaje.
+pub const CHARACTER_MAX_PAGES: usize = 10;
+
+/// URL de la página de combos de un personaje (`/combos-{slug}/`). El slug solo admite
+/// minúsculas, dígitos y guiones, y la URL se valida contra el host autorizado.
+pub fn character_combos_url(slug: &str) -> Result<String, String> {
+    let valid = !slug.is_empty()
+        && slug
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if !valid {
+        return Err(format!("SLUG_INVALID: {slug}"));
+    }
+    let url = format!("https://{SOURCE_HOST}/combos-{slug}/");
+    http_client::validate_url(&url, SOURCE_HOST)?;
+    Ok(url)
 }
 
 /// Lee `combo-cache.json`. Un archivo corrupto es error y NO se limpia.
@@ -1028,6 +1038,19 @@ mod tests {
             library_state(tmp.path(), "Steve").unwrap(),
             LibraryState::Stale
         );
+    }
+
+    #[test]
+    fn character_combos_url_acepta_slug_valido_y_rechaza_el_resto() {
+        assert_eq!(
+            character_combos_url("steve").unwrap(),
+            "https://tekken8combo.kagewebsite.com/combos-steve/"
+        );
+        assert!(character_combos_url("roger-jr").is_ok());
+        assert!(character_combos_url("").is_err());
+        assert!(character_combos_url("../all-combos").is_err());
+        assert!(character_combos_url("Steve").is_err());
+        assert!(character_combos_url("a/b").is_err());
     }
 
     #[test]

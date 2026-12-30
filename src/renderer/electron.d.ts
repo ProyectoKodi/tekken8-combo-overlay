@@ -57,6 +57,8 @@ declare global {
       fetchCombos: (character: string) => Promise<FetchResult>
       getDynamicCharacters: () => Promise<Record<string, string>>
       clearCache: (character?: string) => Promise<boolean>
+      refreshCharacterCombos: (character: string, slug: string) => Promise<number>
+      onComboRefreshProgress: (cb: (p: { character: string; page: number; maxPages: number }) => void) => () => void
       syncAllCharacters: () => Promise<{
         total: number
         nuevos: number

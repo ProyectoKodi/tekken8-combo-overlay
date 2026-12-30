@@ -40,6 +40,8 @@ export default function App() {
   const selectedCharacter = useOverlayStore((s) => s.selectedCharacter)
   const loadFavorites = useOverlayStore((s) => s.loadFavorites)
   const showOnlyRecent = useOverlayStore((s) => s.showOnlyRecent)
+  const comboRefreshPage = useOverlayStore((s) => s.comboRefreshPage)
+  const comboRefreshMax = useOverlayStore((s) => s.comboRefreshMax)
   const setShowOnlyRecent = useOverlayStore((s) => s.setShowOnlyRecent)
   const isFocusMode = useOverlayStore((s) => s.isFocusMode)
   const toggleFocusMode = useOverlayStore((s) => s.toggleFocusMode)
@@ -291,7 +293,7 @@ export default function App() {
                 <button onClick={() => setAlwaysShowActions(!alwaysShowActions)} aria-pressed={alwaysShowActions} className={`${toolbarBtn} px-1.5 ${alwaysShowActions ? 'border-t8-red/60 bg-t8-red/15 text-t8-red' : toolbarBtnOff}`} title={`${t('settings.always_actions')} — ${t('settings.always_actions_hint')}`}>{alwaysShowActions ? '★' : '☆'}</button>
                 <button onClick={toggleFocusMode} aria-pressed={isFocusMode} className={`${toolbarBtn} px-2 ${isFocusMode ? 'border-t8-orange/60 bg-t8-orange/15 text-t8-orange' : toolbarBtnOff}`}>{t('actions.focus')}</button>
                 {!isFocusMode && (
-                  <button onClick={() => useOverlayStore.getState().refreshCombos()} className={`${toolbarBtn} px-2 ${toolbarBtnOff}`}>{t('actions.reload')}</button>
+                  <button onClick={() => useOverlayStore.getState().refreshCombos()} className={`${toolbarBtn} px-2 ${toolbarBtnOff}`}>{comboRefreshPage > 0 ? `${comboRefreshPage}/${comboRefreshMax}` : t('actions.reload')}</button>
                 )}
               </div>
             </div>
