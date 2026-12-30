@@ -541,7 +541,7 @@
   "hud": {
     "gamepad_title": "Xbox pad",
     "gamepad_opacity": "Opacity",
-    "auto_sync": "Update outdated combos on startup",
+    "auto_sync": "Update outdated combos on startup (turn off to update manually)",
     "gamepad_map": "Button mapping",
     "gamepad_scale": "Size",
     "title": "Modular HUD",

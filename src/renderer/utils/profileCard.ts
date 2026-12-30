@@ -10,6 +10,12 @@ const H = 420
 const ACCENT = '#D52B24'
 
 export async function generateProfileCard(profile: RankData, portraitUrl: string | null): Promise<Blob | null> {
+  const portrait = portraitUrl ? await loadImg(portraitUrl) : null
+  // Si el retrato impide exportar (canvas contaminado), se genera la tarjeta sin él.
+  return (portrait && (await renderCard(profile, portrait))) || renderCard(profile, null)
+}
+
+async function renderCard(profile: RankData, portrait: HTMLImageElement | null): Promise<Blob | null> {
   const canvas = document.createElement('canvas')
   canvas.width = W
   canvas.height = H
@@ -22,7 +28,6 @@ export async function generateProfileCard(profile: RankData, portraitUrl: string
   ctx.fillRect(0, 0, 8, H)
 
   // Retrato a la derecha, recortado para cubrir el hueco.
-  const portrait = portraitUrl ? await loadImg(portraitUrl) : null
   if (portrait) {
     const pw = 300
     const scale = Math.max(pw / portrait.width, H / portrait.height)
@@ -50,7 +55,11 @@ export async function generateProfileCard(profile: RankData, portraitUrl: string
   ctx.font = '600 20px sans-serif'
   ctx.fillText(`${profile.mainChar || ''}`, 48, 330)
 
-  return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'))
+  try {
+    return await new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), 'image/png'))
+  } catch {
+    return null
+  }
 }
 
 function truncate(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {

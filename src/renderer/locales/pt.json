@@ -541,7 +541,7 @@
   "hud": {
     "gamepad_title": "Controle Xbox",
     "gamepad_opacity": "Opacidade",
-    "auto_sync": "Atualizar combos desatualizados ao iniciar",
+    "auto_sync": "Atualizar combos desatualizados ao iniciar (desative para atualizar manualmente)",
     "gamepad_map": "Atribuição de botões",
     "gamepad_scale": "Tamanho",
     "title": "HUD modular",

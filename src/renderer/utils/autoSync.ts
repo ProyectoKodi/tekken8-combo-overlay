@@ -1,9 +1,10 @@
 // Actualización automática de la biblioteca al arrancar si la caché está obsoleta (opt-in).
 export const AUTO_SYNC_KEY = 't8_auto_sync_stale'
 
+// Activada por defecto; el usuario puede desactivarla (sincronización manual).
 export function readAutoSyncEnabled(): boolean {
   try {
-    return localStorage.getItem(AUTO_SYNC_KEY) === '1'
+    return localStorage.getItem(AUTO_SYNC_KEY) !== '0'
   } catch {
     return false
   }
