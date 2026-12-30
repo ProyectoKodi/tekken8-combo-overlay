@@ -533,6 +533,9 @@
   },
   "hud": {
     "title": "HUD modular",
+    "gamepad_title": "Controle Xbox",
+    "gamepad_opacity": "Opacidade",
+    "gamepad_scale": "Tamanho",
     "open_settings": "Configuração do HUD",
     "restore": "Restaurar",
     "close": "Fechar",

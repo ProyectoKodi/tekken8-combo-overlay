@@ -134,6 +134,7 @@ declare global {
       getPracticeMini: () => Promise<boolean>
       togglePracticeMini: () => void
       onPracticeMini: (cb: (mini: boolean) => void) => () => void
+      onGamepadState: (cb: (state: import('./utils/gamepadPad').GamepadState) => void) => () => void
       getPracticeStats: () => Promise<{ todaySeconds: number; streak: number }>
       practiceHeartbeat: () => void
 

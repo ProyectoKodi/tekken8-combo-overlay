@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
+import { normalizeGamepadPrefs, readGamepadPrefs, writeGamepadPrefs, type GamepadPrefs } from '../utils/gamepadPrefs'
 import {
   HUD_PANELS,
   HUD_PRESET_IDS,
@@ -24,6 +26,12 @@ import Icon from './ui/Icon'
  * a la disposición predeterminada.
  */
 export default function HudSettings() {
+  const [gamepadPrefs, setGamepadPrefs] = useState<GamepadPrefs>(readGamepadPrefs)
+  const updateGamepad = (patch: Partial<GamepadPrefs>) => {
+    const next = normalizeGamepadPrefs({ ...gamepadPrefs, ...patch })
+    setGamepadPrefs(next)
+    writeGamepadPrefs(next)
+  }
   const open = useOverlayStore((s) => s.showHudSettings)
   const setOpen = useOverlayStore((s) => s.setShowHudSettings)
   const config = useOverlayStore((s) => s.hudConfig)
@@ -155,6 +163,17 @@ export default function HudSettings() {
           <label className="ml-auto flex cursor-pointer items-center gap-1 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
             <input type="checkbox" checked={config.showTitles} onChange={(e) => setConfig(setShowTitles(config, e.target.checked))} className="h-3 w-3 cursor-pointer accent-[#D52B24]" />
             {t('hud.show_titles')}
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-4 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+          <span>{t('hud.gamepad_title')}</span>
+          <label className="flex cursor-pointer items-center gap-1">
+            {t('hud.gamepad_opacity')}
+            <input type="range" min={0.2} max={1} step={0.05} value={gamepadPrefs.opacity} onChange={(e) => updateGamepad({ opacity: parseFloat(e.target.value) })} className="h-1 w-24 cursor-pointer accent-[#D52B24]" />
+          </label>
+          <label className="flex cursor-pointer items-center gap-1">
+            {t('hud.gamepad_scale')}
+            <input type="range" min={0.6} max={1} step={0.05} value={gamepadPrefs.scale} onChange={(e) => updateGamepad({ scale: parseFloat(e.target.value) })} className="h-1 w-24 cursor-pointer accent-[#D52B24]" />
           </label>
         </div>
       </div>

@@ -8,6 +8,7 @@ import CharacterSelector from './components/CharacterSelector'
 import FilterBar from './components/FilterBar'
 import ComboList from './components/ComboList'
 import PracticeView from './components/PracticeView'
+import GamepadWindow from './components/GamepadWindow'
 import VideoView from './components/VideoView'
 import SyncButton from './components/SyncButton'
 import UpdateBanner from './components/UpdateBanner'
@@ -34,6 +35,7 @@ import { loadLibraryOnStartup } from '../shared/startupLibrary'
 
 const isPracticeMode = new URLSearchParams(window.location.search).get('mode') === 'practice'
 const isVideoMode = new URLSearchParams(window.location.search).get('mode') === 'video'
+const isGamepadMode = new URLSearchParams(window.location.search).get('mode') === 'gamepad'
 
 export default function App() {
   // Selectores finos: la raíz no se re-renderiza con cada cambio del store
@@ -83,6 +85,7 @@ export default function App() {
 
   if (isVideoMode) return <VideoView />
   if (isPracticeMode) return <PracticeView />
+  if (isGamepadMode) return <GamepadWindow />
 
   useEffect(() => {
     initPrefs().then(() => {

@@ -1,0 +1,10 @@
+{
+  "identifier": "gamepad",
+  "description": "Ventana flotante del mando Xbox (F4): solo escucha el estado del mando",
+  "local": true,
+  "windows": ["gamepad"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten"
+  ]
+}

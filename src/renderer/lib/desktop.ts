@@ -25,6 +25,7 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import type { Combo, FetchResult } from '../types/combo'
 import type { UserPrefsDto, UpdateCheckResult } from '../electron'
+import type { GamepadState } from '../utils/gamepadPad'
 
 /** Interfaz heredada que consumen los componentes (electron.d.ts). */
 type DesktopApi = Window['electronAPI']
@@ -291,6 +292,8 @@ function createTauriBridge(): DesktopApi {
     },
     onPracticeMini: (cb: (mini: boolean) => void) =>
       subscribeTauriEvent<boolean>('practice-mini', cb),
+    onGamepadState: (cb: (state: GamepadState) => void) =>
+      subscribeTauriEvent<GamepadState>('gamepad-state', cb),
     getPracticeStats: () =>
       invoke<{ todaySeconds: number; streak: number }>('get_practice_stats'),
     practiceHeartbeat: () => {

@@ -243,7 +243,8 @@ export default function PracticeView() {
         <button onClick={() => window.electronAPI.closePractice()} className="no-drag cursor-pointer rounded-t8 px-1 text-t8-text-2 transition-colors hover:bg-t8-error/20 hover:text-t8-error" title={t('tips.close_escape')}><Icon name="close" size={10} /></button>
       </div>
 
-      <div className="no-drag flex flex-1 items-center gap-1.5 px-2">
+      <div className="no-drag flex flex-1 items-stretch">
+      <div className="flex min-w-0 flex-1 items-center gap-1.5 px-2">
         <div
           ref={rowRef}
           className="flex min-w-0 flex-1 items-center overflow-x-auto"
@@ -284,6 +285,7 @@ export default function PracticeView() {
             </button>
           )}
         </div>
+      </div>
       </div>
 
     </div>

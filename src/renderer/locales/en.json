@@ -533,6 +533,9 @@
   },
   "hud": {
     "title": "Modular HUD",
+    "gamepad_title": "Xbox pad",
+    "gamepad_opacity": "Opacity",
+    "gamepad_scale": "Size",
     "open_settings": "HUD settings",
     "restore": "Restore",
     "close": "Close",
