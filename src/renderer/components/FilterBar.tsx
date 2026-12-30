@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import type { SortKey } from '../types/combo'
 import { ALL_TAGS } from '../types/combo'
+import { dueIds } from '../utils/reviewSchedule'
 
 export default function FilterBar() {
   // Selectores finos: solo re-render si cambia un filtro, una lista o un set
@@ -17,6 +18,9 @@ export default function FilterBar() {
   const hasLearned = learnedIds.size > 0
   const showOnlyFavorites = filters.showOnlyFavorites ?? false
   const showOnlyLearned = filters.showOnlyLearned ?? false
+  const reviewState = useOverlayStore((s) => s.reviewState)
+  const dueCount = dueIds(reviewState, Date.now()).length
+  const showOnlyDue = filters.showOnlyDue ?? false
 
   const handleTagClick = (tag: string) => {
     toggleTag(tag); setLastPulsedTag(tag); setTimeout(() => setLastPulsedTag(null), 200)
@@ -32,6 +36,12 @@ export default function FilterBar() {
         </button>
 
         {/* BOTÓN APRENDIDOS */}
+        {hasLearned && (
+          <button onClick={() => setFilter({ showOnlyDue: !showOnlyDue })} disabled={dueCount === 0} aria-pressed={showOnlyDue}
+            className={`flex-shrink-0 rounded-t8 border px-2 py-0.5 font-hud text-[10px] font-semibold transition-colors ${showOnlyDue ? 'border-t8-warning bg-t8-warning text-black' : 'border-t8-warning/30 bg-t8-warning/10 text-t8-warning/90'} ${dueCount === 0 ? 'cursor-not-allowed opacity-35' : 'cursor-pointer'}`}>
+            {t('review.due_filter', { n: dueCount })}
+          </button>
+        )}
         <button onClick={() => setFilter({ showOnlyLearned: !showOnlyLearned })} disabled={!hasLearned} aria-pressed={showOnlyLearned}
           className={`flex-shrink-0 rounded-t8 border px-2 py-0.5 font-hud text-[10px] font-semibold transition-colors ${showOnlyLearned ? 'border-t8-success bg-t8-success text-black' : 'border-t8-success/30 bg-t8-success/10 text-t8-success/90 hover:border-t8-success/60 hover:text-t8-success'} ${!hasLearned ? 'cursor-not-allowed opacity-35' : 'cursor-pointer'}`}>
           ✔ {t('filters.learned')}{hasLearned ? ` (${learnedIds.size})` : ''}
@@ -77,6 +87,7 @@ export default function FilterBar() {
           <option value="default" className="bg-t8-graphite">{t('filters.sort_default')}</option>
           <option value="damage" className="bg-t8-graphite">{t('filters.sort_damage')}</option>
           <option value="hits" className="bg-t8-graphite">{t('filters.sort_hits')}</option>
+          <option value="review" className="bg-t8-graphite">{t('filters.sort_review')}</option>
         </select>
       </div>
     </div>

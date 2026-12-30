@@ -84,6 +84,7 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
   const addRecentCombo = useOverlayStore((s) => s.addRecentCombo)
   const toggleFavorite = useOverlayStore((s) => s.toggleFavorite)
   const toggleLearned = useOverlayStore((s) => s.toggleLearned)
+  const markReviewed = useOverlayStore((s) => s.markReviewed)
   const isTournamentMode = useOverlayStore((s) => s.isTournamentMode)
   const alwaysShowActions = useOverlayStore((s) => s.alwaysShowActions)
   const compactList = useOverlayStore((s) => s.compactList)
@@ -240,6 +241,7 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
             <span className={justStarred ? 'animate-star-pop' : ''}><Icon name={isFav ? 'star-filled' : 'star'} size={13} /></span>
           </RoundButton>
           <RoundButton onClick={handleToggleLearned} title={t('tips.learned')} active={isLearn}><ActionIcon name="check" /></RoundButton>
+          {isLearn && <RoundButton onClick={(e) => { e.stopPropagation(); markReviewed(combo.id) }} title={t('review.mark')}><span className="text-[11px]">↻</span></RoundButton>}
           <RoundButton onClick={copyNotation} title={t('actions.copy')}><ActionIcon name="copy" /></RoundButton>
           <RoundButton onClick={(e) => { e.stopPropagation(); setIsEditingNote(true) }} title={t('tips.note')}><ActionIcon name="note" /></RoundButton>
           <RoundButton onClick={copyDiscordLink} title={t('tips.discord')}><ActionIcon name="chat" /></RoundButton>

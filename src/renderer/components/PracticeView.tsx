@@ -47,6 +47,10 @@ function tagLabel(tag: string, t: (path: string) => string): string {
 export default function PracticeView() {
   const [state, setState] = useState<{ combo: Combo | null; index: number; total: number }>({ combo: null, index: -1, total: 0 })
   const [mini, setMini] = useState(false)
+  // Resumen de la sesión abierta: intentos y aciertos desde que se mostró el combo.
+  const logRef = useRef({ attempts: 0, hits: 0 })
+  const [showSummary, setShowSummary] = useState(false)
+  const closeRef = useRef<() => void>(() => {})
   const t = useOverlayStore((s) => s.t)
   const rowRef = useRef<HTMLDivElement>(null)
   // F5.3: progreso personal de la tira de pr�ctica (clave propia, tolerante a datos corruptos).
@@ -78,7 +82,7 @@ export default function PracticeView() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') window.electronAPI.closePractice()
+      if (e.key === 'Escape') closeRef.current()
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
@@ -112,6 +116,8 @@ export default function PracticeView() {
   // borrar sus intentos ya guardados.
   useEffect(() => {
     if (!combo) return
+    logRef.current = { attempts: 0, hits: 0 }
+    setShowSummary(false)
     const result = beginPracticeSession(progressRef.current, {
       character: combo.character,
       exerciseId: combo.id,
@@ -143,8 +149,16 @@ export default function PracticeView() {
       applyProgress(result.progress)
       return
     }
+    logRef.current = { attempts: logRef.current.attempts + 1, hits: logRef.current.hits + (success ? 1 : 0) }
     applyProgress(result.progress)
   }
+
+  // Con intentos en esta sesión se muestra el resumen antes de cerrar.
+  const requestClose = () => {
+    if (showSummary || logRef.current.attempts === 0) window.electronAPI.closePractice()
+    else setShowSummary(true)
+  }
+  closeRef.current = requestClose
 
   const cancelSession = () => {
     if (!combo) return
@@ -176,14 +190,14 @@ export default function PracticeView() {
         <div className="flex flex-shrink-0 items-center gap-0.5">
           {state.total > 1 && <span className="font-mono text-[9px] text-t8-text-2">{state.index + 1}/{state.total}</span>}
           <button onClick={() => window.electronAPI.togglePracticeMini()} className="no-drag flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 hover:bg-white/10 hover:text-t8-text" title={t('tips.mini_exit')}><Icon name="upload" size={10} /></button>
-          <button onClick={() => window.electronAPI.closePractice()} className="no-drag flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 hover:bg-t8-error/20 hover:text-t8-error" title={t('tips.close_escape')}><Icon name="close" size={10} /></button>
+          <button onClick={() => requestClose()} className="no-drag flex h-5 w-5 cursor-pointer items-center justify-center rounded-t8 text-t8-text-2 hover:bg-t8-error/20 hover:text-t8-error" title={t('tips.close_escape')}><Icon name="close" size={10} /></button>
         </div>
       </div>
     )
   }
 
   return (
-    <div onMouseDown={beginDrag} className="drag-region flex h-full w-full flex-col overflow-hidden border-b border-t8-border bg-t8-carbon shadow-lg">
+    <div onMouseDown={beginDrag} className="drag-region relative flex h-full w-full flex-col overflow-hidden border-b border-t8-border bg-t8-carbon shadow-lg">
 
       <div className="flex items-center gap-2.5 overflow-x-auto border-b border-t8-border bg-t8-graphite/70 px-2 py-1 font-hud text-[9px]" style={{ scrollbarWidth: 'none' }}>
         <span className="flex items-center gap-1 font-bold uppercase tracking-wider text-t8-red">
@@ -240,7 +254,7 @@ export default function PracticeView() {
 
         <button onClick={async () => { await window.electronAPI.togglePracticePosition() }} className="no-drag ml-auto cursor-pointer rounded-t8 px-1 text-t8-text-2 transition-colors hover:bg-white/10 hover:text-t8-text" title={t('tips.position')}><Icon name="ruler" size={10} /></button>
         <button onClick={() => window.electronAPI.togglePracticeMini()} className="no-drag cursor-pointer rounded-t8 px-1 text-t8-text-2 transition-colors hover:bg-white/10 hover:text-t8-text" title={t('tips.mini')}><Icon name="minimize" size={10} /></button>
-        <button onClick={() => window.electronAPI.closePractice()} className="no-drag cursor-pointer rounded-t8 px-1 text-t8-text-2 transition-colors hover:bg-t8-error/20 hover:text-t8-error" title={t('tips.close_escape')}><Icon name="close" size={10} /></button>
+        <button onClick={() => requestClose()} className="no-drag cursor-pointer rounded-t8 px-1 text-t8-text-2 transition-colors hover:bg-t8-error/20 hover:text-t8-error" title={t('tips.close_escape')}><Icon name="close" size={10} /></button>
       </div>
 
       <div className="no-drag flex flex-1 items-stretch">
@@ -288,6 +302,16 @@ export default function PracticeView() {
       </div>
       </div>
 
+      {showSummary && (
+        <div onMouseDown={(e) => e.stopPropagation()} className="no-drag absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-t8-carbon/95 font-hud text-t8-text">
+          <span className="text-xs font-bold uppercase tracking-wider text-t8-red">{t('practice.summary_title')}</span>
+          <span className="font-mono text-[11px]">{t('practice.summary_stats', { hits: logRef.current.hits, attempts: logRef.current.attempts, rate: hitRate(logRef.current) })}</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setShowSummary(false)} className="cursor-pointer rounded-t8 border border-t8-border px-2 py-1 text-[10px] text-t8-text-2 hover:text-t8-text">{t('practice.summary_continue')}</button>
+            <button type="button" onClick={() => requestClose()} className="cursor-pointer rounded-t8 border border-t8-red/60 bg-t8-red/15 px-2 py-1 text-[10px] text-t8-text">{t('practice.summary_close')}</button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

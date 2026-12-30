@@ -8,6 +8,8 @@ import { HUD_KEY, defaultHudConfig, parseHudConfig, type HudConfig } from '../hu
 import { pendingNewsEntries, pendingNewsNames, pendingNewsTotal } from '../../shared/pendingNews'
 import { WINDOW_SIZES_KEY, parseWindowSizes, type WindowSize } from '../utils/windowSize'
 import { appendRankSnapshot, readRankHistory, writeRankHistory } from '../utils/rankHistory'
+import { REVIEW_KEY, dueIds, markReviewed, parseReviewState, removeReview, reviewSortKey, scheduleLearned, type ReviewState } from '../utils/reviewSchedule'
+import { notifyIfBackground } from '../utils/systemNotify'
 
 export type ThemeColor = 'dorado' | 'azul' | 'rojo' | 'verde'
 /** Temas antiguos que se mapean a los nuevos al cargar preferencias. */
@@ -16,10 +18,11 @@ export const normalizeTheme = (v: unknown): ThemeColor => LEGACY_THEME[v as stri
 
 export interface FilterState {
   activeTags: string[]
-  sort: 'default' | 'damage' | 'hits'
+  sort: 'default' | 'damage' | 'hits' | 'review'
   searchQuery: string
   showOnlyFavorites: boolean
   showOnlyLearned: boolean
+  showOnlyDue?: boolean
   minDamage: number
   difficulty: '' | 'facil' | 'media' | 'dificil'
 }
@@ -114,6 +117,10 @@ interface OverlayStore {
   isFavorite: (id: string) => boolean
   toggleFavorite: (id: string) => Promise<void>
   learnedIds: Set<string>
+  /** Repaso espaciado de combos aprendidos (persistido en REVIEW_KEY). */
+  reviewState: ReviewState
+  /** Marca como repasado hoy el combo: sube su nivel y fija el siguiente repaso. */
+  markReviewed: (id: string) => void
   isLearned: (id: string) => boolean
   toggleLearned: (id: string) => Promise<void>
   opacity: number
@@ -200,7 +207,7 @@ interface OverlayStore {
   resetSession: () => void
 }
 
-const defaultFilters: FilterState = { activeTags: [], sort: 'default', searchQuery: '', showOnlyFavorites: false, showOnlyLearned: false, minDamage: 0, difficulty: '' }
+const defaultFilters: FilterState = { activeTags: [], sort: 'default', searchQuery: '', showOnlyFavorites: false, showOnlyLearned: false, showOnlyDue: false, minDamage: 0, difficulty: '' }
 /** El tema es una paleta completa (acento + fondo) definida en globals.css. */
 const applyTheme = (color: ThemeColor) => { document.documentElement.dataset.theme = color }
 /** Escala global de la UI: se aplica con el zoom nativo de Chromium vía IPC. */
@@ -373,20 +380,24 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
       if (filters.searchQuery.trim()) { const q = filters.searchQuery.toLowerCase(); result = result.filter(c => c.notation.toLowerCase().includes(q) || c.tags.some(t => t.toLowerCase().includes(q)) || c.creator?.toLowerCase().includes(q) || c.customNote?.toLowerCase().includes(q)) }
       if (filters.showOnlyFavorites) result = result.filter(c => favoriteIds.has(c.id))
       if (filters.showOnlyLearned) result = result.filter(c => learnedIds.has(c.id))
+      if (filters.showOnlyDue) { const due = new Set(dueIds(get().reviewState, Date.now())); result = result.filter(c => due.has(c.id)) }
       if (filters.minDamage > 0) result = result.filter(c => (c.damage ?? 0) >= filters.minDamage)
       if (filters.difficulty) result = result.filter(c => c.difficulty === filters.difficulty)
       if (filters.activeTags.length > 0) result = result.filter(c => filters.activeTags.every(t => c.tags.includes(t)))
       if (filters.sort === 'damage') result.sort((a, b) => (b.damage ?? 0) - (a.damage ?? 0))
       else if (filters.sort === 'hits') result.sort((a, b) => (b.hits ?? 0) - (a.hits ?? 0))
+      else if (filters.sort === 'review') { const rs = get().reviewState; result.sort((a, b) => reviewSortKey(rs, a.id) - reviewSortKey(rs, b.id)) }
       return result
     },
     favoriteIds: new Set(),
+    reviewState: parseReviewState(typeof localStorage === 'undefined' ? null : localStorage.getItem(REVIEW_KEY)),
+    markReviewed: (id) => { const next = markReviewed(get().reviewState, id, Date.now()); try { localStorage.setItem(REVIEW_KEY, JSON.stringify(next)) } catch { /* sin persistencia */ } set({ reviewState: next }) },
     loadFavorites: async () => { const favs = await window.electronAPI.getFavorites(); set({ favoriteIds: new Set(favs) }) },
     isFavorite: (id) => get().favoriteIds.has(id),
     toggleFavorite: async (id) => { const added = await window.electronAPI.toggleFavorite(id); set(state => { const next = new Set(state.favoriteIds); if (added) next.add(id); else next.delete(id); return { favoriteIds: next } }) },
     learnedIds: new Set(),
     isLearned: (id) => get().learnedIds.has(id),
-    toggleLearned: async (id) => { const learned = await window.electronAPI.toggleLearned(id); set(state => { const next = new Set(state.learnedIds); if (learned) next.add(id); else next.delete(id); return { learnedIds: next } }) },
+    toggleLearned: async (id) => { const learned = await window.electronAPI.toggleLearned(id); set(state => { const next = new Set(state.learnedIds); if (learned) next.add(id); else next.delete(id); const review = learned ? scheduleLearned(state.reviewState, id, Date.now()) : removeReview(state.reviewState, id); try { localStorage.setItem(REVIEW_KEY, JSON.stringify(review)) } catch { /* sin persistencia */ } return { learnedIds: next, reviewState: review } }) },
     opacity: 1, setOpacity: (v) => { set({ opacity: v }); window.electronAPI.setOpacity(v) },
     recentCombos: [], showOnlyRecent: false, setShowOnlyRecent: (val) => set({ showOnlyRecent: val }), addRecentCombo: (combo) => { const previous = get().recentCombos; const filtered = previous.filter(c => c.id !== combo.id); const newRecent = [combo, ...filtered].slice(0, 10); persistPreference('recentCombos', newRecent, () => get().recentCombos, (v) => set({ recentCombos: v })) },
     isFocusMode: false, toggleFocusMode: () => set((s) => ({ isFocusMode: !s.isFocusMode })), themeColor: 'rojo', setThemeColor: (color) => { persistPreference('theme', color, () => get().themeColor, (v) => { applyTheme(v); set({ themeColor: v }) }) }, dynamicCharacters: null, loadDynamicCharacters: async () => { try { const chars = await window.electronAPI.getDynamicCharacters(); if (chars && Object.keys(chars).length > 0) set({ dynamicCharacters: chars }) } catch (e) {} }, language: 'es' as Language, setLanguage: (lang) => { persistPreference('language', lang, () => get().language, (v) => set({ language: v, t: (path, params) => getTranslation(v, path, params) })) }, t: (path, params) => getTranslation(get().language, path, params),
@@ -553,6 +564,7 @@ export const useOverlayStore = create<OverlayStore>((set, get) => {
       })
 
       if (finalStatus === 'synced' && result.nuevos > 0) {
+        notifyIfBackground(get().t('notify.sync_title'), get().t('notify.sync_body', { n: result.nuevos }))
         const character = get().selectedCharacter
         if (character) await get().loadCombos(character)
       }

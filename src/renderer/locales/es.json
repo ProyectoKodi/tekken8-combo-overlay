@@ -26,6 +26,7 @@
     "sort": "Orden",
     "sort_default": "Orden original",
     "sort_damage": "Mayor daño",
+    "sort_review": "Próximo repaso",
     "sort_hits": "Más golpes",
     "clear": "Limpiar",
     "learned": "Aprendidos",
@@ -538,7 +539,27 @@
     "sources": "Fuentes del catálogo",
     "personal_safe": "Tus datos personales permanecen intactos."
   },
+  "notify": {
+    "sync_title": "Combos actualizados",
+    "sync_body": "{{n}} combos nuevos disponibles"
+  },
+  "review": {
+    "due_filter": "Repasar hoy ({{n}})",
+    "mark": "Marcar repaso",
+    "due_toast": "Tienes {{n}} combos para repasar hoy"
+  },
   "hud": {
+    "wizard_prompt": "Pulsa en el mando el botón para {{name}}",
+    "wizard_start": "Asistente de mapeo",
+    "wizard_cancel": "Cancelar",
+    "high_contrast": "Alto contraste",
+    "export_settings": "Exportar ajustes",
+    "import_settings": "Importar ajustes",
+    "notify_enable": "Activar avisos del sistema",
+    "notify_on": "Avisos del sistema activados",
+    "notify_off": "Avisos del sistema no permitidos",
+    "settings_invalid": "El archivo no es una copia de ajustes válida",
+    "auto_sync_tip": "Si está activa, los combos se actualizan al abrir la app. Desactívala para actualizar a mano.",
     "gamepad_title": "Mando Xbox",
     "gamepad_opacity": "Opacidad",
     "auto_sync": "Actualizar combos obsoletos al iniciar (desactívalo para hacerlo manual)",
@@ -744,6 +765,10 @@
   },
   "practice": {
     "title": "Práctica",
+    "summary_title": "Resumen de práctica",
+    "summary_stats": "{{hits}}/{{attempts}} aciertos ({{rate}}%)",
+    "summary_continue": "Seguir",
+    "summary_close": "Cerrar",
     "stats": "{{hits}}/{{attempts}} · {{rate}}% acierto",
     "stats_hint": "Aciertos / intentos y porcentaje del combo actual",
     "hit": "Acierto",

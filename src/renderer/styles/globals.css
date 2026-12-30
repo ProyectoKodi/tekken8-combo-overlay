@@ -181,3 +181,10 @@ html.oled .bg-white\/\[0\.06\] {
     animation: none !important;
   }
 }
+/* Alto contraste (ajustes HUD): textos más claros y bordes visibles */
+html.hc {
+  --t8-text: #ffffff;
+  --t8-text-2: #e6e6ea;
+  --t8-border: #6b6f7c;
+  --t8-border-hi: #9aa0ad;
+}

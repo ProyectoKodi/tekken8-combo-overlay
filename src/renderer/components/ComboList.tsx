@@ -44,6 +44,7 @@ export default function ComboList() {
   const filters = useOverlayStore((s) => s.filters)
   const favoriteIds = useOverlayStore((s) => s.favoriteIds)
   const learnedIds = useOverlayStore((s) => s.learnedIds)
+  const reviewState = useOverlayStore((s) => s.reviewState)
   const showOnlyRecent = useOverlayStore((s) => s.showOnlyRecent)
   const recentCombos = useOverlayStore((s) => s.recentCombos)
   const compactList = useOverlayStore((s) => s.compactList)
@@ -53,7 +54,7 @@ export default function ComboList() {
   const items = useMemo(
     () => filterFn(),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filterFn, combos, filters, favoriteIds, learnedIds, showOnlyRecent, recentCombos],
+    [filterFn, combos, filters, favoriteIds, learnedIds, reviewState, showOnlyRecent, recentCombos],
   )
 
   const estimateSize = useCallback(
@@ -104,7 +105,7 @@ export default function ComboList() {
 
   if (items.length === 0) {
     // Estado vacío con salida: cada caso sugiere la acción siguiente
-    const filtersActive = filters.searchQuery.trim() || filters.showOnlyFavorites || filters.showOnlyLearned || filters.minDamage > 0 || filters.difficulty || filters.activeTags.length > 0
+    const filtersActive = filters.searchQuery.trim() || filters.showOnlyFavorites || filters.showOnlyLearned || filters.showOnlyDue || filters.minDamage > 0 || filters.difficulty || filters.activeTags.length > 0
     if (selectedCharacter === ROUTINE_ID) {
       return (
         <EmptyState

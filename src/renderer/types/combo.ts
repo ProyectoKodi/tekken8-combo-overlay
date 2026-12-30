@@ -21,7 +21,7 @@ export interface Combo {
   label?: string
 }
 
-export type SortKey = 'damage' | 'hits' | 'default'
+export type SortKey = 'damage' | 'hits' | 'default' | 'review'
 
 export interface FilterState {
   activeTags: string[]
@@ -29,6 +29,8 @@ export interface FilterState {
   searchQuery: string
   showOnlyFavorites: boolean
   showOnlyLearned: boolean // <--- NUEVO
+  /** Repaso espaciado: solo combos aprendidos con repaso vencido. */
+  showOnlyDue?: boolean
   minDamage: number
   difficulty: '' | 'facil' | 'media' | 'dificil'
 }

@@ -46,3 +46,28 @@ export function pressedPadButtons(state: GamepadState, map: PadMap = DEFAULT_PAD
   if (state.rightTrigger >= TRIGGER_THRESHOLD) pressed.push('HK')
   return pressed
 }
+
+/**
+ * Asistente de mapeo: devuelve el botón del mando (de los permitidos) que acaba de
+ * pasar de soltado a pulsado entre dos lecturas. null si no hay ninguno nuevo.
+ */
+export function risingPadSource(prev: GamepadState | null, next: GamepadState): PadSource | null {
+  const before = prev?.buttons ?? 0
+  for (const source of PAD_SOURCES) {
+    const bit = XINPUT_BUTTON[source]
+    if ((next.buttons & bit) !== 0 && (before & bit) === 0) return source
+  }
+  return null
+}
+
+/** Orden en que el asistente pide cada botón de Tekken. */
+export const PAD_WIZARD_STEPS: readonly (keyof PadMap)[] = ['LP', 'MP', 'HP', 'LK', 'MK']
+export interface PadWizard { step: number; draft: PadMap; done: boolean }
+
+/** Asigna el botón pulsado al paso actual y avanza; marca `done` al completar el último. */
+export function advancePadWizard(w: PadWizard, source: PadSource): PadWizard {
+  if (w.done) return w
+  const draft = { ...w.draft, [PAD_WIZARD_STEPS[w.step]]: source }
+  const step = w.step + 1
+  return { step, draft, done: step >= PAD_WIZARD_STEPS.length }
+}

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useOverlayStore } from './store/overlayStore'
 import { readAutoSyncEnabled, shouldAutoSync } from './utils/autoSync'
 import { pushToast } from './store/toastStore'
+import { REVIEW_KEY, dueIds, parseReviewState } from './utils/reviewSchedule'
 import { combosToShareText } from './utils/comboShare'
 import WindowControls from './components/WindowControls'
 import Toasts from './components/Toasts'
@@ -127,6 +128,13 @@ export default function App() {
     })
   }, [initPrefs])
   useEffect(() => { loadFavorites() }, [loadFavorites])
+
+  // Repaso espaciado: avisa al abrir si hay combos vencidos (una sola vez por arranque).
+  useEffect(() => {
+    const s = useOverlayStore.getState()
+    const due = dueIds(parseReviewState(localStorage.getItem(REVIEW_KEY)), Date.now()).length
+    if (due > 0) pushToast(s.t('review.due_toast', { n: due }), 'info', 6000)
+  }, [])
   // Cualquier cambio de sección (barra lateral, atajos, HUD) cierra el panel Estado.
   useEffect(() => { setShowStatus(false) }, [activeView])
 

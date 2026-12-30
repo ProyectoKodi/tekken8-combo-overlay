@@ -26,6 +26,7 @@
     "sort": "Sort",
     "sort_default": "Default order",
     "sort_damage": "Highest damage",
+    "sort_review": "Next review",
     "sort_hits": "Most hits",
     "clear": "Clear",
     "learned": "Learned",
@@ -538,7 +539,27 @@
     "sources": "Catalog sources",
     "personal_safe": "Your personal data stays untouched."
   },
+  "notify": {
+    "sync_title": "Combos updated",
+    "sync_body": "{{n}} new combos available"
+  },
+  "review": {
+    "due_filter": "Review today ({{n}})",
+    "mark": "Mark reviewed",
+    "due_toast": "You have {{n}} combos to review today"
+  },
   "hud": {
+    "wizard_prompt": "Press the pad button for {{name}}",
+    "wizard_start": "Mapping wizard",
+    "wizard_cancel": "Cancel",
+    "high_contrast": "High contrast",
+    "export_settings": "Export settings",
+    "import_settings": "Import settings",
+    "notify_enable": "Enable system notifications",
+    "notify_on": "System notifications enabled",
+    "notify_off": "System notifications not allowed",
+    "settings_invalid": "The file is not a valid settings backup",
+    "auto_sync_tip": "When on, combos update on app start. Turn off to update manually.",
     "gamepad_title": "Xbox pad",
     "gamepad_opacity": "Opacity",
     "auto_sync": "Update outdated combos on startup (turn off to update manually)",
@@ -744,6 +765,10 @@
   },
   "practice": {
     "title": "Practice",
+    "summary_title": "Practice summary",
+    "summary_stats": "{{hits}}/{{attempts}} hits ({{rate}}%)",
+    "summary_continue": "Keep practicing",
+    "summary_close": "Close",
     "stats": "{{hits}}/{{attempts}} · {{rate}}% accuracy",
     "stats_hint": "Hits / attempts and percentage for this combo",
     "hit": "Hit",

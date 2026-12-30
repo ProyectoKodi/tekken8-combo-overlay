@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { normalizeGamepadPrefs, readGamepadPrefs, writeGamepadPrefs, type GamepadPrefs } from '../utils/gamepadPrefs'
-import { DEFAULT_PAD_MAP, PAD_SOURCES, type PadMap, type PadSource } from '../utils/gamepadPad'
+import { DEFAULT_PAD_MAP, PAD_SOURCES, PAD_WIZARD_STEPS, advancePadWizard, risingPadSource, type GamepadState, type PadMap, type PadSource, type PadWizard } from '../utils/gamepadPad'
 import { readAutoSyncEnabled, writeAutoSyncEnabled } from '../utils/autoSync'
+import { readHighContrast, applyHighContrast } from '../utils/highContrast'
+import { buildBackup, parseBackup, applyBackup } from '../utils/settingsBackup'
+import { requestNotifyPermission } from '../utils/systemNotify'
+import { pushToast } from '../store/toastStore'
 import {
   HUD_PANELS,
   HUD_PRESET_IDS,
@@ -30,6 +34,45 @@ import Icon from './ui/Icon'
 export default function HudSettings() {
   const [gamepadPrefs, setGamepadPrefs] = useState<GamepadPrefs>(readGamepadPrefs)
   const [autoSync, setAutoSync] = useState(readAutoSyncEnabled)
+  const [highContrast, setHighContrast] = useState(readHighContrast)
+  // Asistente de mapeo: pide cada botón de Tekken y toma el primero que se pulse en el mando.
+  const [wizard, setWizard] = useState<PadWizard | null>(null)
+  useEffect(() => {
+    if (!wizard) return
+    let prev: GamepadState | null = null
+    const unlisten = window.electronAPI.onGamepadState?.((state) => {
+      const source = risingPadSource(prev, state)
+      prev = state
+      if (source) setWizard((w) => (w ? advancePadWizard(w, source) : w))
+    })
+    return () => { if (typeof unlisten === 'function') unlisten() }
+    // Solo se engancha al iniciar o cancelar el asistente, no en cada paso.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wizard === null])
+  useEffect(() => {
+    if (wizard?.done) {
+      updateGamepad({ padMap: wizard.draft })
+      setWizard(null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wizard])
+  const exportSettings = () => {
+    const blob = new Blob([JSON.stringify(buildBackup(localStorage), null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `tekken8-ajustes-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  const importSettings = async (file: File) => {
+    try {
+      applyBackup(localStorage, parseBackup(await file.text()))
+      window.location.reload()
+    } catch {
+      pushToast(t('hud.settings_invalid'), 'error', 5000)
+    }
+  }
   const updateGamepad = (patch: Partial<GamepadPrefs>) => {
     const next = normalizeGamepadPrefs({ ...gamepadPrefs, ...patch })
     setGamepadPrefs(next)
@@ -194,10 +237,32 @@ export default function HudSettings() {
             </label>
           ))}
         </div>
-        <label className="mt-2 flex cursor-pointer items-center gap-2 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+        <div className="mt-2 flex flex-wrap items-center gap-2 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+          {wizard ? (
+            <>
+              <span>{t('hud.wizard_prompt', { name: PAD_WIZARD_STEPS[wizard.step] })}</span>
+              <Button size="xs" onClick={() => setWizard(null)}>{t('hud.wizard_cancel')}</Button>
+            </>
+          ) : (
+            <Button size="xs" onClick={() => setWizard({ step: 0, draft: { ...gamepadPrefs.padMap }, done: false })}>{t('hud.wizard_start')}</Button>
+          )}
+        </div>
+        <label title={t('hud.auto_sync_tip')} className="mt-2 flex cursor-pointer items-center gap-2 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
           <input type="checkbox" checked={autoSync} onChange={(e) => { writeAutoSyncEnabled(e.target.checked); setAutoSync(e.target.checked) }} className="cursor-pointer accent-[#D52B24]" />
           {t('hud.auto_sync')}
         </label>
+        <label className="mt-2 flex cursor-pointer items-center gap-2 font-hud text-[9px] uppercase tracking-widest text-t8-text-2/60">
+          <input type="checkbox" checked={highContrast} onChange={(e) => { applyHighContrast(e.target.checked); setHighContrast(e.target.checked) }} className="cursor-pointer accent-[#D52B24]" />
+          {t('hud.high_contrast')}
+        </label>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button size="xs" onClick={exportSettings}>{t('hud.export_settings')}</Button>
+          <label className="cursor-pointer rounded-t8 border border-t8-border px-2 py-1 font-hud text-[10px] text-t8-text-2 hover:text-t8-text">
+            {t('hud.import_settings')}
+            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importSettings(f) }} />
+          </label>
+          <Button size="xs" onClick={async () => { const ok = await requestNotifyPermission(); pushToast(t(ok ? 'hud.notify_on' : 'hud.notify_off'), ok ? 'ok' : 'warn') }}>{t('hud.notify_enable')}</Button>
+        </div>
       </div>
     </Modal>
   )
