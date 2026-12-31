@@ -4,6 +4,7 @@ import { readAutoSyncEnabled, shouldAutoSync } from './utils/autoSync'
 import { pushToast } from './store/toastStore'
 import { REVIEW_KEY, dueIds, parseReviewState } from './utils/reviewSchedule'
 import { combosToShareText } from './utils/comboShare'
+import { notifyIfBackground } from './utils/systemNotify'
 import WindowControls from './components/WindowControls'
 import Toasts from './components/Toasts'
 import SearchBar from './components/SearchBar'
@@ -137,6 +138,18 @@ export default function App() {
     const s = useOverlayStore.getState()
     const due = dueIds(parseReviewState(localStorage.getItem(REVIEW_KEY)), Date.now()).length
     if (due > 0) pushToast(s.t(due === 1 ? 'review.due_toast_one' : 'review.due_toast', { n: due }), 'info', 6000)
+  }, [])
+  // Recordatorio fuera de la app: con la ventana oculta avisa como máximo una vez al día.
+  useEffect(() => {
+    let notifiedDay = ''
+    const id = setInterval(() => {
+      const day = new Date().toDateString()
+      if (notifiedDay === day) return
+      const due = dueIds(parseReviewState(localStorage.getItem(REVIEW_KEY)), Date.now()).length
+      const s = useOverlayStore.getState()
+      if (due > 0 && notifyIfBackground(s.t('notify.review_title'), s.t('notify.review_body', { n: due }))) notifiedDay = day
+    }, 30 * 60 * 1000)
+    return () => clearInterval(id)
   }, [])
   // Cualquier cambio de sección (barra lateral, atajos, HUD) cierra el panel Estado.
   useEffect(() => { setShowStatus(false) }, [activeView])

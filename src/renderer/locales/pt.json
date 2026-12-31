@@ -522,7 +522,9 @@
   },
   "notify": {
     "sync_title": "Combos atualizados",
-    "sync_body": "{{n}} combos novos disponíveis"
+    "sync_body": "{{n}} combos novos disponíveis",
+    "review_title": "Revisão pendente",
+    "review_body": "Você tem {{n}} combos para revisar hoje"
   },
   "review": {
     "due_filter": "Revisar hoje ({{n}})",
