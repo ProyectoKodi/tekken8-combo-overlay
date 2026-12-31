@@ -790,11 +790,11 @@ fn hotkeys_lectura_devuelve_defaults_completos() {
     let accels = hotkeys::get_hotkey_accelerators(tmp.path()).unwrap();
 
     assert_eq!(accels.len(), 6);
-    assert_eq!(accels["toggleClickThrough"], "F8");
-    assert_eq!(accels["toggleOverlay"], "F9");
-    assert_eq!(accels["streamerMode"], "F3");
-    assert_eq!(accels["practiceNext"], "F7");
-    assert_eq!(accels["practicePrev"], "F6");
+    assert_eq!(accels["toggleClickThrough"], "Control+Shift+L");
+    assert_eq!(accels["toggleOverlay"], "Control+Shift+O");
+    assert_eq!(accels["streamerMode"], "Control+Shift+S");
+    assert_eq!(accels["practiceNext"], "Control+Shift+E");
+    assert_eq!(accels["practicePrev"], "Control+Shift+Q");
     assert!(
         !user_prefs_path(tmp.path()).exists(),
         "la lectura no crea archivos"
@@ -817,7 +817,7 @@ fn hotkeys_personalizados_se_persisten_y_completan_con_defaults() {
         "la falta de un default se completa al leer"
     );
     assert_eq!(reread["toggleOverlay"], "Control+F9");
-    assert_eq!(reread["streamerMode"], "F3");
+    assert_eq!(reread["streamerMode"], "Control+Shift+S");
 }
 
 #[test]
@@ -840,7 +840,7 @@ fn set_hotkeys_preserva_otras_claves_y_desconocidas() {
     );
     assert_eq!(
         hotkeys::get_hotkey_accelerators(tmp.path()).unwrap()["streamerMode"],
-        "F3"
+        "Control+Shift+S"
     );
 }
 

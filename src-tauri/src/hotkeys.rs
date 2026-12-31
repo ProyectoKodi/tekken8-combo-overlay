@@ -31,15 +31,16 @@ pub const HOTKEY_ACTIONS: [&str; 6] = [
     "practicePrev",
 ];
 
-/// `DEFAULT_HOTKEYS` de `src/main/hotkeys.ts:14-20`. No se inventa ninguna
-/// correspondencia: el orden y las teclas son los del código heredado.
+/// Atajos por defecto con Ctrl+Shift+letra. No usan teclas de función: las F
+/// son globales en todo el sistema y chocaban con el juego (F4 abría el mando,
+/// F9 ocultaba el overlay). Sustituyen a los heredados F3-F9.
 pub const DEFAULT_HOTKEYS: [(&str, &str); 6] = [
-    ("toggleGamepad", "F4"),
-    ("toggleClickThrough", "F8"),
-    ("toggleOverlay", "F9"),
-    ("streamerMode", "F3"),
-    ("practiceNext", "F7"),
-    ("practicePrev", "F6"),
+    ("toggleGamepad", "Control+Shift+G"),
+    ("toggleClickThrough", "Control+Shift+L"),
+    ("toggleOverlay", "Control+Shift+O"),
+    ("streamerMode", "Control+Shift+S"),
+    ("practiceNext", "Control+Shift+E"),
+    ("practicePrev", "Control+Shift+Q"),
 ];
 
 /// Longitud máxima de un acelerador en `src/main/ipc-handlers.ts:720`.
@@ -485,11 +486,15 @@ mod tests {
         for (action, accel) in DEFAULT_HOTKEYS {
             assert_eq!(defaults.get(action).map(String::as_str), Some(accel));
         }
-        assert_eq!(defaults["toggleClickThrough"], "F8");
-        assert_eq!(defaults["toggleOverlay"], "F9");
-        assert_eq!(defaults["streamerMode"], "F3");
-        assert_eq!(defaults["practiceNext"], "F7");
-        assert_eq!(defaults["practicePrev"], "F6");
+        assert_eq!(defaults["toggleClickThrough"], "Control+Shift+L");
+        assert_eq!(defaults["toggleOverlay"], "Control+Shift+O");
+        assert_eq!(defaults["streamerMode"], "Control+Shift+S");
+        assert_eq!(defaults["practiceNext"], "Control+Shift+E");
+        assert_eq!(defaults["practicePrev"], "Control+Shift+Q");
+        for accel in defaults.values() {
+            assert!(!accel.contains('F') || accel.contains("Control"), "{accel} no debe ser tecla de función");
+            assert!(validate_accelerator(accel).is_ok(), "{accel} debe ser válido");
+        }
     }
 
     #[test]
@@ -564,10 +569,10 @@ mod tests {
         current = updated;
 
         assert_eq!(current["toggleOverlay"], "Control+F9");
-        assert_eq!(current["toggleClickThrough"], "F8");
-        assert_eq!(current["streamerMode"], "F3");
-        assert_eq!(current["practiceNext"], "F7");
-        assert_eq!(current["practicePrev"], "F6");
+        assert_eq!(current["toggleClickThrough"], "Control+Shift+L");
+        assert_eq!(current["streamerMode"], "Control+Shift+S");
+        assert_eq!(current["practiceNext"], "Control+Shift+E");
+        assert_eq!(current["practicePrev"], "Control+Shift+Q");
     }
 
     // --- F4.7.4: logica pura de click-through (sin ventana real) ---

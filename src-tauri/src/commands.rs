@@ -744,7 +744,7 @@ pub fn set_opacity(app: tauri::AppHandle, value: f64) -> Result<f64, String> {
 
 /// toggle-click-through. Alterna el modo click-through de la ventana.
 ///
-/// Usa exactamente la misma operación que el atajo F8
+/// Usa exactamente la misma operación que el atajo de click-through
 /// (`hotkeys::toggle_click_through`): cambia el estado real, aplica
 /// `set_ignore_cursor_events` y emite `hotkey-click-through` para que el icono
 /// del candado refleje el estado real. Antes solo devolvía el estado actual,
@@ -1473,12 +1473,12 @@ mod contract_tests {
             Some("Control+F9")
         );
         // Los defaults no personalizados siguen presentes.
-        assert_eq!(map.get("toggleClickThrough").map(String::as_str), Some("F8"));
+        assert_eq!(map.get("toggleClickThrough").map(String::as_str), Some("Control+Shift+L"));
         assert_eq!(map.len(), 6);
         // Serializa como objeto JSON, no como lista de pares.
         let value = serde_json::to_value(&map).unwrap();
         assert!(value.is_object());
-        assert_eq!(value["streamerMode"], json!("F3"));
+        assert_eq!(value["streamerMode"], json!("Control+Shift+S"));
     }
 
     // IPC-02
@@ -1489,7 +1489,7 @@ mod contract_tests {
         let (previous, next) =
             set_hotkey_in(tmp.path(), "toggleOverlay", "Control+F9").unwrap();
 
-        assert_eq!(previous["toggleOverlay"], "F9");
+        assert_eq!(previous["toggleOverlay"], "Control+Shift+O");
         assert_eq!(next["toggleOverlay"], "Control+F9");
         let prefs = storage::load_user_prefs(tmp.path()).unwrap();
         assert_eq!(prefs.hotkeys["toggleOverlay"], "Control+F9");
@@ -1497,7 +1497,7 @@ mod contract_tests {
         // igual que `setUserPref('hotkeys', { ...current, [action]: accelerator })`.
         assert_eq!(
             prefs.hotkeys.get("toggleClickThrough").map(String::as_str),
-            Some("F8")
+            Some("Control+Shift+L")
         );
     }
 
@@ -1506,7 +1506,7 @@ mod contract_tests {
     fn ipc_04_set_hotkey_rechaza_duplicado_sin_escribir() {
         let tmp = TempDir::new("ipc04");
 
-        let error = set_hotkey_in(tmp.path(), "practiceNext", "F9").unwrap_err();
+        let error = set_hotkey_in(tmp.path(), "practiceNext", "Control+Shift+O").unwrap_err();
 
         assert_eq!(error, HotkeyError::Duplicate);
         assert!(!storage::user_prefs_path(tmp.path()).exists());
