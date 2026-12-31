@@ -177,7 +177,6 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
         {/* Cabecera: personaje + estado · autor/versión a la derecha */}
         <div className="mb-1.5 flex min-w-0 items-center gap-2">
           <span className="flex flex-shrink-0 items-center gap-1.5 font-hud text-[12px] font-black uppercase tracking-wider text-t8-red">
-            <span className="inline-block h-3 w-[3px] rounded-full bg-t8-red" />
             {combo.character}
           </span>
           {combo.isNew && <span className="inline-block flex-shrink-0 rounded bg-t8-success/10 px-1.5 py-0.5 font-hud text-[9px] font-bold text-t8-success">{t('labels.new')}</span>}
@@ -193,7 +192,7 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
         <NotationDisplay notation={combo.notation} />
 
         {/* Notación textual en barra oscura con filo naranja de acento secundario */}
-        <div className="mt-1.5 rounded-r border-l-[3px] border-t8-orange/70 bg-black/45 px-2 py-1">
+        <div className="mt-1.5 rounded border border-t8-orange/30 bg-black/45 px-2 py-1">
           <p className="font-mono text-[11px] leading-snug text-t8-text-2 break-all">{combo.notation}</p>
         </div>
 
@@ -226,7 +225,7 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
 
       {combo.customNote && !isEditingNote && (
         <div className="px-3 pb-2">
-          <p className="flex items-start gap-1 rounded-r border-l-2 border-t8-favorite/50 bg-t8-favorite/10 py-0.5 pl-2 text-[10px] text-t8-favorite/90">
+          <p className="flex items-start gap-1 rounded border border-t8-favorite/30 bg-t8-favorite/10 px-2 py-0.5 text-[10px] text-t8-favorite/90">
             <Icon name="note" size={10} className="mt-px flex-shrink-0" />
             <span className="min-w-0 break-words">{combo.customNote}</span>
           </p>

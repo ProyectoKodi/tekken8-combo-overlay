@@ -256,12 +256,12 @@
     "verde": "Verde jade"
   },
   "search": {
-    "title": "Buscar em todos os personagens",
+    "title": "Pesquisar em todos os personagens",
     "placeholder": "Notação, autor, tag ou nota…",
-    "hint": "Digite para buscar no cachê de todos os personagens (Ctrl+F)",
+    "hint": "Digite para pesquisar no cache de todos os personagens (Ctrl+F)",
     "empty": "Sem resultados — só personagens sincronizados",
-    "combos_placeholder": "Buscar combos de {{name}}…",
-    "character_placeholder": "Buscar personagem…",
+    "combos_placeholder": "Pesquisar combos de {{name}}…",
+    "character_placeholder": "Pesquisar personagem…",
     "clear": "Limpar busca"
   },
   "sync": {
@@ -819,7 +819,7 @@
     "losses": "Derrotas",
     "rank_beginner": "Iniciante",
     "random_character": "Personagem aleatório",
-    "search_fighter": "Buscar lutador…",
+    "search_fighter": "Pesquisar lutador…",
     "view_new_combos": "Ver os combos novos",
     "dismiss": "Descartar",
     "remove": "Remover",
