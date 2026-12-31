@@ -1,0 +1,350 @@
+{
+  "source": "https://tekken.com/fighters",
+  "capturedAt": "2026-12-28",
+  "fighters": [
+    {
+      "slug": "kazuya-mishima",
+      "name": "Kazuya",
+      "nationality": "None (Relinquished his Japanese nationality)",
+      "fightingStyle": "Mishima-Style Fighting Karate",
+      "imageWidth": 2451,
+      "hasImage": true
+    },
+    {
+      "slug": "jin-kazama",
+      "name": "Jin",
+      "nationality": "Japan",
+      "fightingStyle": "Karate",
+      "imageWidth": 1918,
+      "hasImage": true
+    },
+    {
+      "slug": "king",
+      "name": "King",
+      "nationality": "Mexico",
+      "fightingStyle": "Pro Wrestling",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "jun-kazama",
+      "name": "Jun",
+      "nationality": "Japan",
+      "fightingStyle": "Kazama-Style Traditional Martial Arts",
+      "imageWidth": 2157,
+      "hasImage": true
+    },
+    {
+      "slug": "paul-phoenix",
+      "name": "Paul",
+      "nationality": "U.S.A.",
+      "fightingStyle": "Integrated Martial Arts Based on Judo",
+      "imageWidth": 800,
+      "hasImage": true
+    },
+    {
+      "slug": "marshall-law",
+      "name": "Law",
+      "nationality": "U.S.A.",
+      "fightingStyle": "Martial Arts",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "jack-8",
+      "name": "Jack-8",
+      "nationality": "Unknown",
+      "fightingStyle": "Brute Force",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "lars-alexandersson",
+      "name": "Lars",
+      "nationality": "Sweden",
+      "fightingStyle": "Tekken Force Martial Arts",
+      "imageWidth": 800,
+      "hasImage": true
+    },
+    {
+      "slug": "ling-xiaoyu",
+      "name": "Xiaoyu",
+      "nationality": "China",
+      "fightingStyle": "Baguazhang, Piguazhang-based Chinese Martial Arts",
+      "imageWidth": 2219,
+      "hasImage": true
+    },
+    {
+      "slug": "nina-williams",
+      "name": "Nina",
+      "nationality": "Ireland",
+      "fightingStyle": "Assassination Arts",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "leroy-smith",
+      "name": "Leroy",
+      "nationality": "U.S.A.",
+      "fightingStyle": "Wing Chun",
+      "imageWidth": 2436,
+      "hasImage": true
+    },
+    {
+      "slug": "asuka-kazama",
+      "name": "Asuka",
+      "nationality": "Japan",
+      "fightingStyle": "Kazama-Style Traditional Martial Arts",
+      "imageWidth": 1571,
+      "hasImage": true
+    },
+    {
+      "slug": "lili",
+      "name": "Lili",
+      "nationality": "Monaco",
+      "fightingStyle": "Self-Taught Style",
+      "imageWidth": 598,
+      "hasImage": true
+    },
+    {
+      "slug": "bryan-fury",
+      "name": "Bryan",
+      "nationality": "U.S.A.",
+      "fightingStyle": "Kickboxing",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "hwoarang",
+      "name": "Hwoarang",
+      "nationality": "South Korea",
+      "fightingStyle": "Taekwondo",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "claudio-serafino",
+      "name": "Claudio",
+      "nationality": "Italy",
+      "fightingStyle": "Sirius Exorcist Arts",
+      "imageWidth": 2488,
+      "hasImage": true
+    },
+    {
+      "slug": "azucena-milagros-ortiz-castillo",
+      "name": "Azucena",
+      "nationality": "Peru",
+      "fightingStyle": "Mixed Martial Arts (Striker)",
+      "imageWidth": 1675,
+      "hasImage": true
+    },
+    {
+      "slug": "raven",
+      "name": "Raven",
+      "nationality": "Unknown",
+      "fightingStyle": "Ninjitsu",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "leo",
+      "name": "Leo",
+      "nationality": "Germany",
+      "fightingStyle": "Bajiquan",
+      "imageWidth": 2160,
+      "hasImage": true
+    },
+    {
+      "slug": "steve-fox",
+      "name": "Steve",
+      "nationality": "United Kingdom",
+      "fightingStyle": "Boxing",
+      "imageWidth": 2440,
+      "hasImage": true
+    },
+    {
+      "slug": "kuma",
+      "name": "Kuma",
+      "nationality": "None",
+      "fightingStyle": "Heihachi-Style Advanced Kuma Shin Ken",
+      "imageWidth": 800,
+      "hasImage": true
+    },
+    {
+      "slug": "yoshimitsu",
+      "name": "Yoshimitsu",
+      "nationality": "None (Formely Japan)",
+      "fightingStyle": "Advanced Manji Ninjutsu",
+      "imageWidth": 3723,
+      "hasImage": true
+    },
+    {
+      "slug": "shaheen",
+      "name": "Shaheen",
+      "nationality": "Saudi Arabia",
+      "fightingStyle": "Close Quarters Combat",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "sergei-dragunov",
+      "name": "Dragunov",
+      "nationality": "Russia",
+      "fightingStyle": "Commando Sambo",
+      "imageWidth": 2500,
+      "hasImage": true
+    },
+    {
+      "slug": "feng-wei",
+      "name": "Feng",
+      "nationality": "China",
+      "fightingStyle": "Taijiquan",
+      "imageWidth": 1600,
+      "hasImage": true
+    },
+    {
+      "slug": "panda",
+      "name": "Panda",
+      "nationality": "None",
+      "fightingStyle": "Heihachi-Style Advanced Kuma Shin Ken",
+      "imageWidth": 1200,
+      "hasImage": true
+    },
+    {
+      "slug": "lee-chaolan",
+      "name": "Lee",
+      "nationality": "Japan",
+      "fightingStyle": "Martial Arts",
+      "imageWidth": 1358,
+      "hasImage": true
+    },
+    {
+      "slug": "alisa-bosconovitch",
+      "name": "Alisa",
+      "nationality": "Russia",
+      "fightingStyle": "Thruster-Based High-Mobility Fighting Style",
+      "imageWidth": 1500,
+      "hasImage": true
+    },
+    {
+      "slug": "zafina",
+      "name": "Zafina",
+      "nationality": "Unknown",
+      "fightingStyle": "Ancient Assassination Arts",
+      "imageWidth": 1500,
+      "hasImage": true
+    },
+    {
+      "slug": "devil-jin",
+      "name": "Devil Jin",
+      "nationality": "None",
+      "fightingStyle": "Unknown",
+      "imageWidth": 1500,
+      "hasImage": true
+    },
+    {
+      "slug": "victor-chevalier",
+      "name": "Victor",
+      "nationality": "France",
+      "fightingStyle": "Super Spy CQB",
+      "imageWidth": 800,
+      "hasImage": true
+    },
+    {
+      "slug": "reina",
+      "name": "Reina",
+      "nationality": "Unknown",
+      "fightingStyle": "Unknown",
+      "imageWidth": 928,
+      "hasImage": true
+    },
+    {
+      "slug": "eddy-gordo",
+      "name": "Eddy",
+      "nationality": "Brazil",
+      "fightingStyle": "Capoeira",
+      "imageWidth": 800,
+      "hasImage": true
+    },
+    {
+      "slug": "lidia",
+      "name": "Lidia",
+      "nationality": "Poland",
+      "fightingStyle": "Traditional Karate",
+      "imageWidth": 1500,
+      "hasImage": true
+    },
+    {
+      "slug": "heihachi-mishima",
+      "name": "Heihachi",
+      "nationality": "Likely Japan (Refuted by Japanese government)",
+      "fightingStyle": "Mishima-Style Fighting Karate",
+      "imageWidth": 2640,
+      "hasImage": true
+    },
+    {
+      "slug": "clive-rosfield",
+      "name": "Clive",
+      "nationality": "Grand Duchy of Rosaria",
+      "fightingStyle": "Dominant",
+      "imageWidth": 2495,
+      "hasImage": true
+    },
+    {
+      "slug": "anna-williams",
+      "name": "Anna",
+      "nationality": "Ireland",
+      "fightingStyle": "Assassination Arts",
+      "imageWidth": 2076,
+      "hasImage": true
+    },
+    {
+      "slug": "fahkumram",
+      "name": "Fahkumram",
+      "nationality": "Thailand",
+      "fightingStyle": "Muay Thai",
+      "imageWidth": 3000,
+      "hasImage": true
+    },
+    {
+      "slug": "armor-king",
+      "name": "Armor King",
+      "nationality": "Unknown",
+      "fightingStyle": "Pro Wrestling",
+      "imageWidth": 3558,
+      "hasImage": true
+    },
+    {
+      "slug": "miary-zo",
+      "name": "Miary Zo",
+      "nationality": "Madagascar",
+      "fightingStyle": "Morengy and other African Martial Arts",
+      "imageWidth": 2740,
+      "hasImage": true
+    },
+    {
+      "slug": "kunimitsu",
+      "name": "Kunimitsu",
+      "nationality": "Japan",
+      "fightingStyle": "Manji Ninjutsu",
+      "imageWidth": 2740,
+      "hasImage": true
+    },
+    {
+      "slug": "bob",
+      "name": "Bob",
+      "nationality": "U.S.A",
+      "fightingStyle": "Freestyle Karate",
+      "imageWidth": 2740,
+      "hasImage": true
+    },
+    {
+      "slug": "roger-jr",
+      "name": "ROGER Jr.",
+      "nationality": "None",
+      "fightingStyle": "Commando Wrestling",
+      "imageWidth": 2044,
+      "hasImage": true
+    }
+  ]
+}

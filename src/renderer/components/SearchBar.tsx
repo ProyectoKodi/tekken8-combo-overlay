@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { CHARACTER_NAMES } from '../types/combo'
+import Icon from './ui/Icon'
 
 export default function SearchBar() {
   const selectedCharacter = useOverlayStore((s) => s.selectedCharacter)
   const setCharacter = useOverlayStore((s) => s.setCharacter)
   const setFilter = useOverlayStore((s) => s.setFilter)
-  const filters = useOverlayStore((s) => s.filters)
+  const t = useOverlayStore((s) => s.t)
   const [value, setValue] = useState('')
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [showSuggestions, setShowSuggestions] = useState(false)
@@ -16,12 +17,20 @@ export default function SearchBar() {
   const isComboMode = !!selectedCharacter
 
   const placeholder = isComboMode
-    ? `Buscar combos de ${selectedCharacter}…`
-    : 'Buscar personaje…'
+    ? t('search.combos_placeholder', { name: selectedCharacter })
+    : t('search.character_placeholder')
 
+  // Al cambiar de personaje (o volver a la selección) se descarta el texto
+  // y, sobre todo, el debounce pendiente: si no, la búsqueda del personaje
+  // anterior se aplicaría al nuevo al cabo de 250 ms.
   useEffect(() => {
-    if (isComboMode) setValue('')
+    clearTimeout(debounceRef.current)
+    setValue('')
+    setSuggestions([])
+    setShowSuggestions(false)
   }, [selectedCharacter])
+
+  useEffect(() => () => clearTimeout(debounceRef.current), [])
 
   const handleChange = (v: string) => {
     setValue(v)
@@ -55,9 +64,9 @@ export default function SearchBar() {
   }
 
   return (
-    <div className="relative px-4 py-2 border-b border-white/5">
-      <div className="flex items-center gap-2 bg-white/5 rounded-lg px-3 py-1.5 border border-white/8 focus-within:border-overlay-accent/50 transition-colors">
-        <span className="text-white/30 text-sm">{isComboMode ? '🔍' : '🎮'}</span>
+    <div className="relative">
+      <div className="flex items-center gap-2 rounded-t8 border border-t8-border bg-t8-carbon/80 px-2.5 py-1.5 transition-colors hover:border-t8-border-hi focus-within:border-t8-red/60">
+        <Icon name="search" size={12} className="flex-shrink-0 text-t8-text-2/60" />
         <input
           ref={inputRef}
           type="text"
@@ -67,7 +76,7 @@ export default function SearchBar() {
           onFocus={() => !isComboMode && suggestions.length > 0 && setShowSuggestions(true)}
           onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
           placeholder={placeholder}
-          className="flex-1 bg-transparent text-white text-sm font-hud outline-none placeholder-white/25 no-drag"
+          className="no-drag flex-1 bg-transparent font-hud text-[12px] text-t8-text outline-none placeholder:text-t8-text-2/40"
         />
         {value && (
           <button
@@ -75,20 +84,21 @@ export default function SearchBar() {
               setValue(''); setSuggestions([]); setShowSuggestions(false)
               if (isComboMode) setFilter({ searchQuery: '' })
             }}
-            className="text-white/30 hover:text-white/60 text-xs transition-colors no-drag"
+            className="no-drag cursor-pointer text-t8-text-2/60 transition-colors hover:text-t8-text"
+            aria-label={t('search.clear')}
           >
-            ✕
+            <Icon name="close" size={11} />
           </button>
         )}
       </div>
 
       {showSuggestions && suggestions.length > 0 && (
-        <div className="absolute left-4 right-4 top-full mt-1 bg-[rgba(15,15,22,0.97)] border border-white/10 rounded-lg shadow-xl z-50 overflow-hidden fade-in no-drag">
+        <div className="fade-in no-drag absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-t8 border border-t8-border-hi bg-t8-graphite shadow-t8-panel">
           {suggestions.slice(0, 8).map((name) => (
             <button
               key={name}
               onMouseDown={() => selectCharacter(name)}
-              className="w-full text-left px-3 py-2 text-sm font-hud text-white/80 hover:bg-overlay-accent/20 hover:text-white transition-colors"
+              className="w-full cursor-pointer px-3 py-1.5 text-left font-hud text-[12px] text-t8-text-2 transition-colors hover:bg-t8-red/20 hover:text-t8-text"
             >
               {name}
             </button>

@@ -17,9 +17,11 @@ export interface Combo {
   isCustom?: boolean
   isLearned?: boolean // <--- NUEVO
   createdAt?: string
+  /** Rótulo de separador en listas mixtas ("Mi rutina"). No es un combo real. */
+  label?: string
 }
 
-export type SortKey = 'damage' | 'hits' | 'default'
+export type SortKey = 'damage' | 'hits' | 'default' | 'review'
 
 export interface FilterState {
   activeTags: string[]
@@ -27,6 +29,8 @@ export interface FilterState {
   searchQuery: string
   showOnlyFavorites: boolean
   showOnlyLearned: boolean // <--- NUEVO
+  /** Repaso espaciado: solo combos aprendidos con repaso vencido. */
+  showOnlyDue?: boolean
   minDamage: number
   difficulty: '' | 'facil' | 'media' | 'dificil'
 }
@@ -63,7 +67,6 @@ export function normalizeCharName(name: string): string {
   return name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
 }
 
-export const TAG_LABELS_ES: Record<string, string> = { Heat: 'Heat', Wall: 'Pared', Rage: 'Rage', CH: 'Counter', Crouch: 'Agachado', Standing: 'De pie', 'No Wall': 'Sin pared' }
 export const DIFFICULTY_LABELS_ES: Record<string, string> = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' }
 
 export const CHARACTER_SLUGS: Record<string, string> = {
@@ -80,3 +83,9 @@ export const CHARACTER_SLUGS: Record<string, string> = {
   'Bob': 'bob', 'Roger Jr.': 'roger-jr', 'Yujiro Hanma': 'yujiro-hanma'
 }
 export const CHARACTER_NAMES = Object.keys(CHARACTER_SLUGS)
+
+/** F9.6: personaje inicial de los módulos de referencia; usa el seleccionado si es válido. */
+export function initialCharacter(selected: string | null | undefined, fallbackIndex: number): string {
+  if (selected && (CHARACTER_NAMES as string[]).includes(selected)) return selected
+  return CHARACTER_NAMES[fallbackIndex] ?? CHARACTER_NAMES[0]
+}

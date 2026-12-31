@@ -1,36 +1,29 @@
 import { memo, useMemo, useState } from 'react'
 import type { Combo } from '../types/combo'
-import { parseNotation, type NotationToken, type BadgeColor } from '../utils/notationParser'
+import { parseNotation, type NotationToken } from '../utils/notationParser'
+import { BADGE_STYLES, DANGEROUS_TAGS, TAG_STYLES } from '../utils/badgeStyles'
 import { useOverlayStore } from '../store/overlayStore'
 import { pushToast } from '../store/toastStore'
 import { playDing } from '../utils/sound'
+import { setSidebarCollapsed } from '../hud/hudLayout'
+import { applySavedNote, saveComboNote } from '../notes/noteSave'
+import Icon, { type IconName } from './ui/Icon'
+import Tooltip from './ui/Tooltip'
 
 interface Props { combo: Combo; index?: number; style?: React.CSSProperties }
 
-const BADGE_STYLES: Record<BadgeColor, string> = {
-  wall: 'bg-green-500/90 text-black font-bold', heat: 'bg-red-600/90 text-white font-semibold', move: 'bg-teal-600/90 text-white font-semibold',
-  counter: 'bg-amber-500/90 text-black font-bold', char: 'bg-orange-500/90 text-black font-semibold', rage: 'bg-purple-600/90 text-white font-semibold',
-}
-const TAG_STYLES: Record<string, string> = {
-  Heat: 'bg-red-900/60 text-red-300 border-red-700/50', Wall: 'bg-blue-900/60 text-blue-300 border-blue-700/50', Rage: 'bg-purple-900/60 text-purple-300 border-purple-700/50',
-  CH: 'bg-amber-900/60 text-amber-300 border-amber-700/50', Crouch: 'bg-green-900/60 text-green-300 border-green-700/50', Standing: 'bg-cyan-900/60 text-cyan-300 border-cyan-700/50',
-  'No Wall': 'bg-zinc-800/60 text-zinc-400 border-zinc-600/50', 'Floor Break': 'bg-orange-900/60 text-orange-300 border-orange-700/50',
-}
-/** Etiquetas de situación que colorean la tarjeta; en un Set para lookup O(1). */
-const DANGEROUS_TAGS = new Set(['Heat', 'Rage', 'CH'])
-
 const TagBadge = memo(function TagBadge({ tag }: { tag: string }) {
   const t = useOverlayStore((s) => s.t)
-  if (/^stage:/i.test(tag)) return <span className="text-[9px] font-hud px-1.5 py-0.5 rounded border bg-slate-800/70 text-slate-300/80 border-slate-600/40 flex-shrink-0">📍 {tag.replace(/^stage:\s*/i, '')}</span>
-  const style = TAG_STYLES[tag] ?? 'bg-white/10 text-white/60 border-white/15'
-  return <span className={`text-[9px] font-hud font-semibold px-1.5 py-0.5 rounded border flex-shrink-0 ${style}`}>{t(`filters.tags.${tag}`) || tag}</span>
+  if (/^stage:/i.test(tag)) return <span className="flex flex-shrink-0 items-center gap-1 rounded border border-t8-border/60 bg-t8-graphite/40 px-1.5 py-0.5 font-hud text-[9px] text-t8-text-2"><span className="h-1.5 w-1.5 rounded-full bg-t8-orange" aria-hidden="true" />{tag.replace(/^stage:\s*/i, '')}</span>
+  const style = TAG_STYLES[tag] ?? 'border-t8-border/60 bg-t8-graphite/40 text-t8-text-2'
+  return <span className={`flex flex-shrink-0 rounded border px-1.5 py-0.5 font-hud text-[9px] font-semibold ${style}`}>{t(`filters.tags.${tag}`) || tag}</span>
 })
 
 const RenderToken = memo(function RenderToken({ token }: { token: NotationToken }) {
-  if (token.type === 'separator') return <img src="https://tekken8combo.kagewebsite.com/tpl/img/input/follow.svg" alt="►" className="h-5 w-auto mx-1 opacity-40" draggable={false} />
-  if (token.type === 'image') return <img src={token.src} alt={token.alt} title={token.alt} draggable={false} className="h-6 w-auto select-none" style={{ imageRendering: 'crisp-edges' }} onError={(e) => { const parent = e.currentTarget.parentElement; if (parent) { const span = document.createElement('span'); span.textContent = token.alt; span.className = 'text-[10px] text-white/70 font-mono'; parent.replaceChild(span, e.currentTarget) } }} />
-  if (token.type === 'badge') return <span className={`text-[10px] font-hud px-2 py-0.5 rounded ${BADGE_STYLES[token.color]}`}>{token.value}</span>
-  return <span className="text-[11px] font-hud text-white/55">{token.value}</span>
+  if (token.type === 'separator') return <img src="https://tekken8combo.kagewebsite.com/tpl/img/input/follow.svg" alt="►" className="mx-1 h-5 w-auto opacity-40" draggable={false} />
+  if (token.type === 'image') return <img src={token.src} alt={token.alt} title={token.alt} draggable={false} className="h-6 w-auto select-none" style={{ imageRendering: 'crisp-edges' }} onError={(e) => { const parent = e.currentTarget.parentElement; if (parent) { const span = document.createElement('span'); span.textContent = token.alt; span.className = 'text-[10px] text-t8-text-2 font-mono'; parent.replaceChild(span, e.currentTarget) } }} />
+  if (token.type === 'badge') return <span className={`rounded px-2 py-0.5 font-hud text-[10px] ${BADGE_STYLES[token.color]}`}>{token.value}</span>
+  return <span className="font-hud text-[11px] text-t8-text-2/80">{token.value}</span>
 })
 
 /**
@@ -41,11 +34,11 @@ const RenderToken = memo(function RenderToken({ token }: { token: NotationToken 
 const NotationDisplay = memo(function NotationDisplay({ notation }: { notation: string }) {
   const t = useOverlayStore((s) => s.t)
   const tokens = useMemo(() => parseNotation(notation), [notation])
-  if (!tokens.length) return <p className="font-mono text-xs text-white/60 italic">{t('labels.no_notation')}</p>
+  if (!tokens.length) return <p className="font-mono text-xs italic text-t8-text-2">{t('labels.no_notation')}</p>
   return <div className="flex flex-wrap items-center gap-x-0.5 gap-y-1">{tokens.map((token, i) => <RenderToken key={i} token={token} />)}</div>
 })
 
-/** Botón circular de opción, siempre visible (estilo ficha de la web). */
+/** Botón circular de acción de la tarjeta. */
 function RoundButton({ onClick, title, active = false, danger = false, children }: {
   onClick: (e: React.MouseEvent) => void
   title: string
@@ -53,18 +46,28 @@ function RoundButton({ onClick, title, active = false, danger = false, children 
   danger?: boolean
   children: React.ReactNode
 }) {
-  const base = 'w-7 h-7 rounded-full flex items-center justify-center text-[12px] leading-none no-drag transition-all border cursor-pointer flex-shrink-0'
   const look = danger
-    ? 'bg-red-950/50 border-red-500/30 text-red-300/80 hover:bg-red-500/20 hover:text-red-200 hover:border-red-400/50'
+    ? 'border-t8-error/30 bg-t8-error/10 text-t8-error hover:border-t8-error/60 hover:bg-t8-error/20'
     : active
-      ? 'bg-overlay-accent/25 border-overlay-accent/60 text-overlay-accent'
-      : 'bg-white/[0.06] border-white/10 text-white/45 hover:bg-white/[0.12] hover:text-white/90 hover:border-white/25'
+      ? 'border-t8-red/60 bg-t8-red/20 text-t8-red'
+      : 'border-t8-border bg-white/[0.03] text-t8-text-2 hover:border-t8-border-hi hover:bg-white/10 hover:text-t8-text'
   return (
-    <button onClick={onClick} title={title} className={`${base} ${look}`}>
-      {children}
-    </button>
+    <Tooltip label={title}>
+      <button onClick={onClick} aria-label={title} className={`flex h-6 w-6 flex-shrink-0 cursor-pointer items-center justify-center rounded-full border transition-colors duration-120 no-drag ${look}`}>
+        {children}
+      </button>
+    </Tooltip>
   )
 }
+
+/** Punto de dificultad con color semántico (verde/ámbar/rojo) y tooltip. */
+function DifficultyDot({ difficulty, className = 'h-2.5 w-2.5' }: { difficulty: string; className?: string }) {
+  const t = useOverlayStore((s) => s.t)
+  const color = difficulty === 'facil' ? 'bg-t8-success' : difficulty === 'media' ? 'bg-t8-orange' : 'bg-t8-red'
+  return <span title={t(`filters.${difficulty}`)} className={`${className} flex-shrink-0 rounded-full border border-white/20 ${color}`} />
+}
+
+const ActionIcon = ({ name }: { name: IconName }) => <Icon name={name} size={13} />
 
 /**
  * memo + suscripción por selectores: una tarjeta solo se re-renderiza si
@@ -81,6 +84,7 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
   const addRecentCombo = useOverlayStore((s) => s.addRecentCombo)
   const toggleFavorite = useOverlayStore((s) => s.toggleFavorite)
   const toggleLearned = useOverlayStore((s) => s.toggleLearned)
+  const markReviewed = useOverlayStore((s) => s.markReviewed)
   const isTournamentMode = useOverlayStore((s) => s.isTournamentMode)
   const alwaysShowActions = useOverlayStore((s) => s.alwaysShowActions)
   const compactList = useOverlayStore((s) => s.compactList)
@@ -89,7 +93,17 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
   const isLearn = useOverlayStore((s) => s.learnedIds.has(combo.id))
   const isDangerous = combo.tags.some((t) => DANGEROUS_TAGS.has(t))
 
-  const openPractice = () => { addRecentCombo(combo); window.electronAPI.openPractice(combo) }
+  const openPractice = () => {
+    // F4.32: seleccionar un combo (clic en la tarjeta) contrae la barra lateral
+    // si está expandida, para liberar ancho. Solo ocurre en la selección real:
+    // no al entrar en Combos ni al usar personajes, filtros o favoritos.
+    const store = useOverlayStore.getState()
+    if (!store.hudConfig.sidebarCollapsed) {
+      store.setHudConfig(setSidebarCollapsed(store.hudConfig, true))
+    }
+    addRecentCombo(combo)
+    window.electronAPI.openPractice(combo)
+  }
 
   const copyNotation = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -120,12 +134,21 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
     toggleLearned(combo.id)
   }
 
-  const saveNote = (e: React.MouseEvent) => {
+  const saveNote = async (e: React.MouseEvent) => {
     e.stopPropagation()
-    window.electronAPI.saveCustomNote(combo.id, noteText)
-    setIsEditingNote(false)
-    combo.customNote = noteText
-    pushToast(t('toasts.note_saved'), 'ok')
+    const result = await saveComboNote(
+      (id, note) => window.electronAPI.saveCustomNote(id, note),
+      combo.id,
+      noteText,
+    )
+    if (result.ok) {
+      setNoteText(applySavedNote(combo, result.note))
+      setIsEditingNote(false)
+      pushToast(t('toasts.note_saved'), 'ok')
+    } else {
+      // Error real: no se cierra el editor ni se simula éxito; permite reintentar.
+      pushToast(t('toasts.note_save_failed'), 'error')
+    }
   }
 
   // Modo compacto: una línea por combo (notación + daño + ★) para consultar
@@ -133,34 +156,33 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
   if (compactList) {
     return (
       <div style={{ ...style, animationDelay: `${Math.min(index, 15) * 20}ms` }} onClick={openPractice} title={t('actions.practice')}
-        className={`mx-4 mb-1 rounded-lg overflow-hidden border border-white/8 hover:border-overlay-accent/40 hover:bg-white/[0.06] transition-all group cursor-pointer animate-combo-enter flex items-center gap-2 px-3 py-1.5 ${isLearn ? 'bg-emerald-900/10' : 'bg-white/[0.03]'}`}>
+        className={`group mx-3 mb-1 flex cursor-pointer items-center gap-2 overflow-hidden rounded-t8 border px-2.5 py-1.5 transition-colors duration-120 animate-combo-enter ${isLearn ? 'border-t8-success/30 bg-t8-success/5' : 'border-t8-border bg-t8-graphite/45'} hover:border-t8-red/40 hover:bg-t8-graphite/70`}>
         <RoundButton onClick={handleToggleFavorite} title={t('tips.favorite')} active={isFav}>
-          <span className={justStarred ? 'animate-star-pop' : ''}>{isFav ? '★' : '☆'}</span>
+          <span className={justStarred ? 'animate-star-pop' : ''}><Icon name={isFav ? 'star-filled' : 'star'} size={12} /></span>
         </RoundButton>
-        <span className="font-mono text-[11px] text-white/80 truncate flex-1 min-w-0">{combo.notation}</span>
-        {combo.isNew && <span className="text-[8px] font-bold text-emerald-400 bg-emerald-400/10 px-1 py-0.5 rounded flex-shrink-0">{t('labels.new')}</span>}
-        {combo.difficulty && (
-          <span title={t(`filters.${combo.difficulty}`)}
-            className={`w-2 h-2 rounded-full flex-shrink-0 border ${combo.difficulty === 'facil' ? 'bg-green-500/80 border-green-300/40' : combo.difficulty === 'media' ? 'bg-yellow-500/80 border-yellow-300/40' : 'bg-red-500/80 border-red-300/40'}`} />
-        )}
-        {combo.damage > 0 && <span className="text-[10px] font-hud font-bold text-overlay-accent flex-shrink-0">{combo.damage}<span className="text-overlay-accent/50 font-normal"> DMG</span></span>}
-        {isLearn && <span className="text-[9px] text-emerald-500 flex-shrink-0" title={t('filters.learned') || 'APRENDIDO'}>✔</span>}
+        <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-t8-text/80">{combo.notation}</span>
+        {combo.isNew && <span className="flex-shrink-0 rounded bg-t8-success/10 px-1 py-0.5 font-hud text-[9px] font-bold text-t8-success">{t('labels.new')}</span>}
+        {combo.difficulty && <DifficultyDot difficulty={combo.difficulty} className="h-2 w-2" />}
+        {combo.damage > 0 && <span className="flex-shrink-0 font-hud text-[10px] font-bold text-t8-red">{combo.damage}<span className="font-normal text-t8-red/50"> DMG</span></span>}
+        {isLearn && <Icon name="check" size={11} className="flex-shrink-0 text-t8-success" />}
       </div>
     )
   }
 
   return (
     <div style={{ ...style, animationDelay: `${Math.min(index, 15) * 20}ms` }} onClick={openPractice} title={t('actions.practice')}
-      className={`mx-4 mb-2.5 rounded-xl overflow-hidden border border-white/10 hover:border-overlay-accent/40 hover:bg-white/[0.06] transition-all group cursor-pointer animate-combo-enter ${isLearn ? 'bg-emerald-900/10' : 'bg-white/[0.04]'} ${isDangerous ? 'shadow-[0_0_10px_rgba(220,38,38,0.08)]' : ''}`}>
+      className={`group mx-3 mb-2 cursor-pointer overflow-hidden rounded-t8 border bg-t8-graphite/55 shadow-t8-card transition-colors duration-120 animate-combo-enter ${isLearn ? 'border-t8-success/40' : 'border-t8-border'} hover:border-t8-red/50 ${isDangerous ? 'shadow-[0_0_10px_rgba(213,43,36,0.10)]' : ''}`}>
 
-      <div className="px-3.5 pt-2.5 pb-2">
+      <div className="px-3 pb-2 pt-2">
         {/* Cabecera: personaje + estado · autor/versión a la derecha */}
-        <div className="flex items-center gap-2 mb-1.5 min-w-0">
-          <span className="text-[13px] font-black uppercase tracking-wider text-overlay-accent drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] flex-shrink-0">{combo.character}</span>
-          {combo.isNew && <span className="inline-block text-[9px] font-bold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded flex-shrink-0">{t('labels.new')}</span>}
-          {isLearn && <span className="inline-block text-[9px] font-bold text-emerald-500 bg-emerald-500/20 px-1.5 py-0.5 rounded flex-shrink-0">✔ {t('filters.learned') || 'APRENDIDO'}</span>}
-          {isDangerous && <span className="inline-block text-[9px] font-bold text-red-400 bg-red-400/10 px-1.5 py-0.5 rounded flex items-center gap-1 flex-shrink-0">{t('labels.situational')}</span>}
-          <span className="ml-auto text-[9px] font-hud text-white/30 truncate flex-shrink-0">
+        <div className="mb-1.5 flex min-w-0 items-center gap-2">
+          <span className="flex flex-shrink-0 items-center gap-1.5 font-hud text-[12px] font-black uppercase tracking-wider text-t8-red">
+            {combo.character}
+          </span>
+          {combo.isNew && <span className="inline-block flex-shrink-0 rounded bg-t8-success/10 px-1.5 py-0.5 font-hud text-[9px] font-bold text-t8-success">{t('labels.new')}</span>}
+          {isLearn && <span className="inline-flex flex-shrink-0 items-center gap-1 rounded bg-t8-success/15 px-1.5 py-0.5 font-hud text-[9px] font-bold text-t8-success"><Icon name="check" size={10} /> {t('filters.learned')}</span>}
+          {isDangerous && <span className="inline-block flex-shrink-0 rounded bg-t8-error/10 px-1.5 py-0.5 font-hud text-[9px] font-bold text-t8-error">{t('labels.situational')}</span>}
+          <span className="ml-auto flex-shrink-0 truncate font-hud text-[9px] text-t8-text-2/70">
             {combo.version && <span className="font-mono">{combo.version}</span>}
             {combo.creator && ` ${t('labels.by')} ${combo.creator}`}
           </span>
@@ -169,74 +191,72 @@ const ComboCard = memo(function ComboCard({ combo, index = 0, style }: Props) {
         {/* Notación visual */}
         <NotationDisplay notation={combo.notation} />
 
-        {/* Notación textual en barra oscura con filo de acento (como la web) */}
-        <div className="mt-2 bg-black/45 border-l-[3px] border-overlay-accent/80 rounded-r px-2 py-1.5">
-          <p className="font-mono text-[11px] text-white/80 break-all leading-snug">{combo.notation}</p>
+        {/* Notación textual en barra oscura con filo naranja de acento secundario */}
+        <div className="mt-1.5 rounded border border-t8-orange/30 bg-black/45 px-2 py-1">
+          <p className="font-mono text-[11px] leading-snug text-t8-text-2 break-all">{combo.notation}</p>
         </div>
 
         {/* Chips de datos: daño, hits, dificultad y propiedades */}
-        <div className="mt-2 flex items-center gap-1.5 flex-wrap">
+        <div className="mt-1.5 flex flex-wrap items-center gap-1">
           {combo.damage > 0 && (
-            <span className="text-[10px] font-hud font-bold px-2 py-0.5 rounded bg-overlay-accent/15 text-overlay-accent flex-shrink-0">
-              {combo.damage} <span className="text-overlay-accent/60 font-normal">{t('labels.damage')}</span>
+            <span className="flex-shrink-0 rounded bg-t8-red/15 px-1.5 py-0.5 font-hud text-[10px] font-bold text-t8-red">
+              {combo.damage} <span className="font-normal text-t8-red/60">{t('labels.damage')}</span>
             </span>
           )}
           {combo.hits > 0 && (
-            <span className="text-[10px] font-hud px-2 py-0.5 rounded bg-white/10 text-white/60 flex-shrink-0">
-              {combo.hits} <span className="text-white/35">{t('labels.hits')}</span>
+            <span className="flex-shrink-0 rounded bg-white/5 px-1.5 py-0.5 font-hud text-[10px] text-t8-text-2">
+              {combo.hits} <span className="text-t8-text-2/60">{t('labels.hits')}</span>
             </span>
           )}
-          {/* Dificultad como punto de color con tooltip: menos ruido visual */}
-          {combo.difficulty && (
-            <span
-              title={t(`filters.${combo.difficulty}`)}
-              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 border ${combo.difficulty === 'facil' ? 'bg-green-500/80 border-green-300/40' : combo.difficulty === 'media' ? 'bg-yellow-500/80 border-yellow-300/40' : 'bg-red-500/80 border-red-300/40'}`}
-            />
-          )}
+          {combo.difficulty && <DifficultyDot difficulty={combo.difficulty} />}
           {combo.tags.map((tag) => <TagBadge key={tag} tag={tag} />)}
         </div>
       </div>
 
       {isEditingNote && (
-        <div className="px-3.5 pb-2 no-drag" onClick={(e) => e.stopPropagation()}>
+        <div className="px-3 pb-2 no-drag" onClick={(e) => e.stopPropagation()}>
           <div className="flex gap-2">
-            <input type="text" value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={t('tips.note') + '...'} className="flex-1 bg-black/40 border border-white/20 rounded px-2 py-1 text-xs text-white outline-none focus:border-overlay-accent" autoFocus />
-            <button onClick={saveNote} className="text-[10px] px-2 py-1 bg-overlay-accent/20 text-overlay-accent rounded hover:bg-overlay-accent/30 font-bold">{t('actions.save')}</button>
-            <button onClick={(e) => { e.stopPropagation(); setIsEditingNote(false) }} className="text-[10px] px-2 py-1 text-white/50 hover:text-white">X</button>
+            <input type="text" value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder={t('tips.note') + '...'} className="flex-1 rounded-t8 border border-t8-border-hi bg-t8-carbon px-2 py-1 text-xs text-t8-text outline-none focus:border-t8-red" autoFocus />
+            <button onClick={saveNote} className="cursor-pointer rounded-t8 bg-t8-red/20 px-2 py-1 font-hud text-[10px] font-bold text-t8-red hover:bg-t8-red/30">{t('actions.save')}</button>
+            <button onClick={(e) => { e.stopPropagation(); setIsEditingNote(false) }} className="cursor-pointer rounded-t8 px-2 py-1 text-t8-text-2 hover:text-t8-text"><Icon name="close" size={11} /></button>
           </div>
         </div>
       )}
 
       {combo.customNote && !isEditingNote && (
-        <div className="px-3.5 pb-2">
-          <p className="text-[10px] text-yellow-200/80 bg-yellow-900/20 border-l-2 border-yellow-500/50 pl-2 py-0.5 rounded-r">📝 {combo.customNote}</p>
+        <div className="px-3 pb-2">
+          <p className="flex items-start gap-1 rounded border border-t8-favorite/30 bg-t8-favorite/10 px-2 py-0.5 text-[10px] text-t8-favorite/90">
+            <Icon name="note" size={10} className="mt-px flex-shrink-0" />
+            <span className="min-w-0 break-words">{combo.customNote}</span>
+          </p>
         </div>
       )}
 
       {/* Barra de opciones: aparece al pasar el mouse (o siempre, según ajuste) */}
       {!isTournamentMode && (
-        <div className={`px-3.5 py-2 flex items-center gap-2 bg-black/25 transition-opacity duration-150 ${alwaysShowActions ? '' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`} onClick={(e) => e.stopPropagation()}>
-          <RoundButton onClick={(e) => { e.stopPropagation(); openPractice() }} title={t('actions.practice')}>▶</RoundButton>
+        <div className={`flex items-center gap-1.5 border-t border-t8-border/60 bg-black/20 px-3 py-1.5 transition-opacity duration-150 ${alwaysShowActions ? '' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`} onClick={(e) => e.stopPropagation()}>
+          <RoundButton onClick={(e) => { e.stopPropagation(); openPractice() }} title={t('actions.practice')}><ActionIcon name="play" /></RoundButton>
           <RoundButton onClick={handleToggleFavorite} title={t('tips.favorite')} active={isFav}>
-            <span className={justStarred ? 'animate-star-pop' : ''}>{isFav ? '★' : '☆'}</span>
+            <span className={justStarred ? 'animate-star-pop' : ''}><Icon name={isFav ? 'star-filled' : 'star'} size={13} /></span>
           </RoundButton>
-          <RoundButton onClick={handleToggleLearned} title={t('tips.learned')} active={isLearn}>✔</RoundButton>
-          <RoundButton onClick={copyNotation} title={t('actions.copy')}>📋</RoundButton>
-          <RoundButton onClick={(e) => { e.stopPropagation(); setIsEditingNote(true) }} title={t('tips.note')}>✏️</RoundButton>
-          <RoundButton onClick={copyDiscordLink} title={t('tips.discord')}>💬</RoundButton>
+          <RoundButton onClick={handleToggleLearned} title={t('tips.learned')} active={isLearn}><ActionIcon name="check" /></RoundButton>
+          {isLearn && <RoundButton onClick={(e) => { e.stopPropagation(); markReviewed(combo.id) }} title={t('review.mark')}><span className="text-[11px]">↻</span></RoundButton>}
+          <RoundButton onClick={copyNotation} title={t('actions.copy')}><ActionIcon name="copy" /></RoundButton>
+          <RoundButton onClick={(e) => { e.stopPropagation(); setIsEditingNote(true) }} title={t('tips.note')}><ActionIcon name="note" /></RoundButton>
+          <RoundButton onClick={copyDiscordLink} title={t('tips.discord')}><ActionIcon name="chat" /></RoundButton>
           {combo.source && (
             <RoundButton
               onClick={(e) => { e.stopPropagation(); window.electronAPI.openVideo(combo.source!) }}
               title={t('tips.video')}
             >
-              🎬
+              <ActionIcon name="video" />
             </RoundButton>
           )}
         </div>
       )}
 
-      {/* Línea de acento inferior: separación clara entre combos */}
-      <div className="h-[3px] bg-overlay-accent/70" />
+      {/* Línea de acento inferior discreta: se intensifica en hover */}
+      <div className="h-[2px] bg-t8-red/30 transition-colors duration-150 group-hover:bg-t8-red/70" />
     </div>
   )
 })

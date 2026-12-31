@@ -18,10 +18,34 @@ html, body {
   user-select: none;
 }
 
+/* =========================================
+   F4.20-B: TOKENS DE LA IDENTIDAD TEKKEN 8
+   Centralizados aquí; los componentes usan
+   las clases t8-* de Tailwind o var(--t8-*).
+   ========================================= */
+:root {
+  --t8-carbon: #101114;
+  --t8-graphite: #202127;
+  --t8-elevated: #292b32;
+  --t8-red: #d52b24;
+  --t8-red-bright: #e53932;
+  --t8-orange: #f05a28;
+  --t8-text: #f3f1ed;
+  --t8-text-2: #b8b8be;
+  --t8-border: #2e3038;
+  --t8-border-hi: #3a3d46;
+  --t8-success: #2fb86b;
+  --t8-warning: #e8a020;
+  --t8-error: #e5484d;
+  --t8-info: #4da3ff;
+  --t8-favorite: #f2c14e;
+  --t8-metal: rgba(255, 255, 255, 0.08);
+}
+
 #root {
   width: 100vw;
   height: 100vh;
-  background: var(--bg-root, rgba(15, 15, 22, 0.98)); /* Fondo sólido oscuro para evitar bug de transparencia en Windows */
+  background: var(--bg-root, rgba(16, 17, 20, 0.98)); /* Fondo sólido oscuro para evitar bug de transparencia en Windows */
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   overflow: hidden;
@@ -44,9 +68,10 @@ html[data-theme='azul'] {
   --bg-root: rgba(9, 14, 25, 0.98);
 }
 html[data-theme='rojo'] {
-  --accent-color: #ef4444;
-  --accent-rgb: 239 68 68;
-  --bg-root: rgba(23, 10, 12, 0.98);
+  /* F4.20-B: el rojo es la identidad Tekken 8 (acento predeterminado). */
+  --accent-color: #d52b24;
+  --accent-rgb: 213 43 36;
+  --bg-root: rgba(16, 17, 20, 0.98);
 }
 html[data-theme='verde'] {
   --accent-color: #4ade80;
@@ -155,4 +180,11 @@ html.oled .bg-white\/\[0\.06\] {
   .animate-tag-pulse {
     animation: none !important;
   }
+}
+/* Alto contraste (ajustes HUD): textos más claros y bordes visibles */
+html.hc {
+  --t8-text: #ffffff;
+  --t8-text-2: #e6e6ea;
+  --t8-border: #6b6f7c;
+  --t8-border-hi: #9aa0ad;
 }

@@ -1,0 +1,7 @@
+{
+  "identifier": "main",
+  "description": "Capacidades iniciales del overlay — Scaffolding F3 (generales reservadas para F4+)",
+  "local": true,
+  "windows": ["main"],
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+}

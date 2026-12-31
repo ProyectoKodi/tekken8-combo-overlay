@@ -28,8 +28,8 @@ export default function UpdateBanner() {
   }
 
   return (
-    <div className="bg-overlay-accent/20 border-b border-overlay-accent/50 px-4 py-1 flex items-center justify-between animate-slide-down">
-      <span className="text-[10px] font-hud text-white">
+    <div className="flex animate-slide-down items-center justify-between border-b border-t8-info/40 bg-t8-info/15 px-4 py-1">
+      <span className="font-hud text-[10px] text-t8-text">
         {isReady
           ? t('update.ready')
           : t('update.available', { version: updateInfo.version })}
@@ -37,7 +37,7 @@ export default function UpdateBanner() {
       <button
         onClick={handleUpdate}
         disabled={isDownloading}
-        className="text-[9px] font-bold bg-overlay-accent text-black px-2 py-0.5 rounded hover:opacity-90 disabled:opacity-50"
+        className="cursor-pointer rounded-t8 bg-t8-red px-2 py-0.5 font-hud text-[9px] font-bold uppercase tracking-wider text-white transition-opacity hover:opacity-90 disabled:opacity-50"
       >
         {isDownloading ? t('update.downloading') : isReady ? t('update.install') : t('update.now')}
       </button>

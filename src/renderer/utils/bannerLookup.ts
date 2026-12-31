@@ -145,3 +145,82 @@ export function backgroundFor(seed: string, options: string[]): string | null {
   for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0
   return options[Math.abs(hash) % options.length]
 }
+
+// ---------------------------------------------------------------------------
+// F4.19-B — Galerías del Perfil del jugador y validación de imágenes externas.
+// Funciones puras: los mapas `slug -> url` llegan ya resueltos por Vite
+// (`bannerAssets.ts`), así que se pueden probar en Node sin navegador.
+// ---------------------------------------------------------------------------
+
+/** Una entrada de galería: id estable (slug), etiqueta legible y URL resuelta. */
+export interface GalleryOption {
+  id: string
+  label: string
+  url: string
+}
+
+/**
+ * Retratos disponibles (43): una entrada por slug único de
+ * `CHARACTER_ART_SLUGS`. Los alias (`Miary-Zo`) no duplican la entrada: gana
+ * la primera etiqueta declarada.
+ */
+export function characterOptions(map: Record<string, string>): GalleryOption[] {
+  const labelBySlug = new Map<string, string>()
+  for (const [label, slug] of Object.entries(CHARACTER_ART_SLUGS)) {
+    if (!labelBySlug.has(slug)) labelBySlug.set(slug, label)
+  }
+  return [...labelBySlug.entries()]
+    .filter(([slug]) => Boolean(map[slug]))
+    .map(([slug, label]) => ({ id: slug, label, url: map[slug] }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+}
+
+/**
+ * Emblemas disponibles (39) en el orden de la escalera de `RANK_ART_SLUGS`
+ * (Beginner → God of Destruction VIII), sin duplicar imágenes.
+ */
+export function rankOptions(map: Record<string, string>): GalleryOption[] {
+  return Object.entries(RANK_ART_SLUGS)
+    .filter(([, slug]) => Boolean(map[slug]))
+    .map(([label, slug]) => ({ id: slug, label, url: map[slug] }))
+}
+
+/**
+ * Valores heredados que nunca fueron un nombre elegido por el usuario
+ * ("Combo" venía del formulario antiguo del RankTracker). Solo afectan a la
+ * visualización: el dato guardado no se modifica.
+ */
+export const LEGACY_PLACEHOLDER_NAMES: readonly string[] = ['Combo']
+
+/**
+ * Nombre visible del jugador: recorta espacios y sustituye los placeholders
+ * heredados por el valor localizado por defecto («Jugador»).
+ */
+export function playerDisplayName(name: string | null | undefined, fallback: string): string {
+  const clean = (name ?? '').trim()
+  if (!clean) return fallback
+  if (LEGACY_PLACEHOLDER_NAMES.some((placeholder) => placeholder.toLowerCase() === clean.toLowerCase())) {
+    return fallback
+  }
+  return clean
+}
+
+/** Límite de tamaño para imágenes propias (2 MiB), igual que el backend Rust. */
+export const MAX_CUSTOM_IMAGE_BYTES = 2 * 1024 * 1024
+
+/** Tipos MIME admitidos para imágenes propias. */
+export const CUSTOM_IMAGE_TYPES: readonly string[] = ['image/png', 'image/jpeg', 'image/webp']
+
+export type CustomImageError = 'type' | 'size'
+
+/**
+ * Valida una imagen elegida por el usuario antes de leerla o guardarla.
+ * El backend Rust repite esta validación: aquí solo se evita el trabajo inútil.
+ */
+export function validateCustomImage(file: { type: string; size: number }): { ok: true } | { ok: false; error: CustomImageError } {
+  if (!CUSTOM_IMAGE_TYPES.includes(file.type)) return { ok: false, error: 'type' }
+  if (!Number.isFinite(file.size) || file.size <= 0 || file.size > MAX_CUSTOM_IMAGE_BYTES) {
+    return { ok: false, error: 'size' }
+  }
+  return { ok: true }
+}

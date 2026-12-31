@@ -1,6 +1,7 @@
 import React, { Component, ReactNode } from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import { installDesktopBridge } from './lib/desktop'
 import './styles/globals.css'
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; error: Error | null }> {
@@ -24,6 +25,11 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boole
     return this.props.children
   }
 }
+
+// El puente de escritorio debe existir antes de montar React (FASE 4.6.2):
+// en Tauri instala `window.electronAPI`; en Electron respeta el preload.
+const desktopBackend = installDesktopBridge()
+if (desktopBackend !== 'electron') console.info(`[desktop] backend detectado: ${desktopBackend}`)
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
