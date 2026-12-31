@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 import { DEFAULT_PROFILE, type RankData } from '../types/rank'
-import { countBattles, ewgfErrorKey, ewgfPlayerCode, profileFields, summarizeBattles, type BattleSummary } from '../utils/ewgf'
+import { countBattles, ewgfErrorKey, ewgfPlayerCode, profileFields, summarizeBattles, wrappedStats, type BattleSummary } from '../utils/ewgf'
 import { bannerPortrait, bannerRankArt } from '../utils/bannerAssets'
+import { generateWrappedCard } from '../utils/wrappedCard'
+import { pushToast } from '../store/toastStore'
 import Button from './ui/Button'
 
 type Loadable<T> = { status: 'idle' | 'loading' | 'done' | 'error'; data?: T; errorKey?: string; raw?: unknown }
@@ -126,6 +128,33 @@ export default function EwgfStatusPanel({
         ? { text: t(battles.errorKey), tone: 'text-t8-error' }
         : { text: t('stats.status_refreshing'), tone: 'text-t8-text-2' }
 
+  // Tarjeta resumen en PNG a partir de las partidas ya cargadas (no hace consultas nuevas).
+  const exportWrapped = async () => {
+    const stats = summary ? wrappedStats(summary) : null
+    if (!stats) return
+    try {
+      const blob = await generateWrappedCard(stats, summary?.latest?.name || profile.playerName, code, {
+        title: t('stats.wrapped_title'),
+        main: t('stats.wrapped_main'),
+        games: t('stats.summary_games'),
+        winRate: t('stats.wrapped_win_rate'),
+        ofGames: t('stats.wrapped_of_games'),
+        also: t('stats.wrapped_also'),
+        brand: t('stats.wrapped_brand'),
+      })
+      if (!blob) throw new Error('canvas')
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `ewgf-resumen-${Date.now()}.png`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 0)
+      pushToast(t('stats.wrapped_saved'), 'ok')
+    } catch {
+      pushToast(t('toasts.export_error'), 'error')
+    }
+  }
+
   const mainChar = summary?.byChar[0]?.char ?? ''
   const rankArt = summary?.latest?.dan ? bannerRankArt(summary.latest.dan) : null
 
@@ -139,6 +168,7 @@ export default function EwgfStatusPanel({
           <span className={`truncate text-[10px] ${regStatus.tone}`}>{regStatus.text}</span>
         </div>
         <div className="flex flex-shrink-0 items-center gap-1.5">
+          <Button size="xs" onClick={exportWrapped} disabled={!summary}>{t('stats.wrapped_button')}</Button>
           <Button size="xs" onClick={onEditProfile}>{t('profile.title')}</Button>
           <Button size="xs" onClick={load} disabled={!canQuery || battles.status === 'loading'}>{t('stats.status_refresh')}</Button>
           <button onClick={onClose} className="no-drag cursor-pointer rounded-t8 border border-t8-border px-2 py-0.5 text-[10px] uppercase tracking-wider text-t8-text-2 transition-colors hover:border-t8-border-hi hover:text-t8-text" aria-label={t('stats.status_close')}>✕</button>

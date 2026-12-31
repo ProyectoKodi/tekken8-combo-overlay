@@ -411,6 +411,15 @@
     "summary_games": "matches",
     "summary_recent": "Recent matches",
     "summary_days": "Active days",
+    "wrapped_button": "Summary card",
+    "wrapped_title": "EWGF Wrapped",
+    "wrapped_main": "My main this year",
+    "wrapped_games": "Matches",
+    "wrapped_win_rate": "Win rate",
+    "wrapped_of_games": "Of my matches",
+    "wrapped_also": "Also played",
+    "wrapped_brand": "EWGF",
+    "wrapped_saved": "Card downloaded to the Downloads folder",
     "summary_last5": "Last 5 characters"
   },
   "punishment": {

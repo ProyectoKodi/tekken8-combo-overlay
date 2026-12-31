@@ -9,7 +9,7 @@
     "assets": "node scripts/optimize-assets.mjs",
     "build:web": "vite build",
     "typecheck": "tsc -p tsconfig.web.json --noEmit --composite false && tsc -p tsconfig.node.json --noEmit --composite false",
-    "test": "node --test --test-isolation=none tests/comboHash.test.ts tests/notationParser.test.ts tests/bannerLookup.test.ts tests/scraperFixture.test.ts tests/startupLibrary.test.ts tests/voiceSignaling.test.ts tests/voiceState.test.ts tests/gamepadPad.test.ts tests/gamepadPrefs.test.ts tests/comboShare.test.ts tests/cacheAge.test.ts tests/rankHistory.test.ts tests/autoSync.test.ts tests/reviewSchedule.test.ts tests/settingsBackup.test.ts tests/padWizard.test.ts tests/comboProgressBackup.test.ts tests/practiceProgress.test.ts tests/catalog.test.ts tests/profileEditor.ui.test.ts",
+    "test": "node --test --test-isolation=none tests/comboHash.test.ts tests/notationParser.test.ts tests/bannerLookup.test.ts tests/scraperFixture.test.ts tests/startupLibrary.test.ts tests/voiceSignaling.test.ts tests/voiceState.test.ts tests/gamepadPad.test.ts tests/gamepadPrefs.test.ts tests/comboShare.test.ts tests/cacheAge.test.ts tests/rankHistory.test.ts tests/autoSync.test.ts tests/reviewSchedule.test.ts tests/settingsBackup.test.ts tests/padWizard.test.ts tests/comboProgressBackup.test.ts tests/practiceProgress.test.ts tests/wrappedStats.test.ts tests/catalog.test.ts tests/profileEditor.ui.test.ts",
     "discord:assets": "node scripts/prepare-discord-assets.mjs",
     "tauri": "tauri",
     "tauri:build": "node scripts/tauri-build.mjs",

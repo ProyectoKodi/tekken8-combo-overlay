@@ -170,3 +170,27 @@ export function summarizeBattles(payload: unknown, code: string): BattleSummary 
   summary.rivals = [...rivals.values()].sort((a, b) => b.wins + b.losses - (a.wins + a.losses))
   return summary
 }
+
+export interface WrappedStats {
+  main: string
+  games: number
+  winRate: number
+  /** Porcentaje de partidas jugadas con el personaje principal. */
+  mainShare: number
+  also: Array<{ char: string; games: number }>
+}
+
+/** Resumen de Wrapped a partir del resumen de partidas. Null si no hay partidas. */
+export function wrappedStats(summary: BattleSummary): WrappedStats | null {
+  const games = summary.total.wins + summary.total.losses
+  const first = summary.byChar[0]
+  if (!games || !first) return null
+  const pct = (w: number, l: number) => (w + l > 0 ? Math.round((w / (w + l)) * 100) : 0)
+  return {
+    main: first.char,
+    games,
+    winRate: pct(summary.total.wins, summary.total.losses),
+    mainShare: Math.round(((first.wins + first.losses) / games) * 100),
+    also: summary.byChar.slice(1, 6).map((c) => ({ char: c.char, games: c.wins + c.losses })),
+  }
+}

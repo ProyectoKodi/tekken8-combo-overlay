@@ -411,6 +411,15 @@
     "summary_games": "partidas",
     "summary_recent": "Partidas recientes",
     "summary_days": "Días activos",
+    "wrapped_button": "Tarjeta resumen",
+    "wrapped_title": "EWGF Wrapped",
+    "wrapped_main": "Mi principal este año",
+    "wrapped_games": "Partidas",
+    "wrapped_win_rate": "Victorias",
+    "wrapped_of_games": "De mis partidas",
+    "wrapped_also": "También jugó",
+    "wrapped_brand": "EWGF",
+    "wrapped_saved": "Tarjeta descargada en la carpeta Descargas",
     "summary_last5": "Últimos 5 personajes"
   },
   "punishment": {
