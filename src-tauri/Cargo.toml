@@ -5,6 +5,12 @@ description = "Tekken 8 Combo Overlay Pro"
 authors = ["ProyectoKodi"]
 edition = "2021"
 
+# Auditoría manual de DPI: abre una ventana real y el binario no arranca en pruebas
+# (STATUS_ENTRYPOINT_NOT_FOUND). Se conserva el archivo, pero no entra en `cargo test`.
+[[test]]
+name = "dpi_units_test"
+test = false
+
 [lib]
 name = "app_lib"
 path = "src/lib.rs"
