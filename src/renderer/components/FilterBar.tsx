@@ -14,6 +14,7 @@ export default function FilterBar() {
   const learnedIds = useOverlayStore((s) => s.learnedIds)
   const t = useOverlayStore((s) => s.t)
   const [lastPulsedTag, setLastPulsedTag] = useState<string | null>(null)
+  const [tagsOpen, setTagsOpen] = useState(false)
   const hasFavorites = favoriteIds.size > 0
   const hasLearned = learnedIds.size > 0
   const showOnlyFavorites = filters.showOnlyFavorites ?? false
@@ -48,24 +49,32 @@ export default function FilterBar() {
         </button>
 
         <div className="h-3 w-px flex-shrink-0 bg-t8-border" />
-        {ALL_TAGS.map((tag) => {
-          const isActive = filters.activeTags.includes(tag)
-          const isPulsing = lastPulsedTag === tag
-          return (
-            <button key={tag} onClick={() => handleTagClick(tag)} aria-pressed={isActive}
-              className={`flex-shrink-0 cursor-pointer rounded-t8 border px-2 py-0.5 font-hud text-[10px] font-semibold transition-colors ${
-                isActive
-                  ? 'border-t8-red/60 bg-t8-red/20 text-t8-red'
-                  : 'border-t8-border bg-t8-graphite/40 text-t8-text-2 hover:border-t8-border-hi hover:text-t8-text'
-              } ${isPulsing ? 'animate-tag-pulse' : ''}`}>
-              {t(`filters.tags.${tag}`) || tag}
-            </button>
-          )
-        })}
+        <button onClick={() => setTagsOpen((open) => !open)} aria-expanded={tagsOpen}
+          className="flex-shrink-0 cursor-pointer rounded-t8 border border-t8-border bg-t8-graphite/40 px-2 py-0.5 font-hud text-[10px] font-semibold text-t8-text-2 transition-colors hover:border-t8-border-hi hover:text-t8-text">
+          {t('filters.tags_button')}{filters.activeTags.length > 0 ? ` (${filters.activeTags.length})` : ''} {tagsOpen ? '▴' : '▾'}
+        </button>
         {(filters.activeTags.length > 0 || showOnlyFavorites || showOnlyLearned) && (
           <button onClick={clearFilters} className="flex-shrink-0 cursor-pointer rounded-t8 border border-t8-border px-1.5 py-0.5 font-hud text-[10px] text-t8-text-2 transition-colors hover:border-t8-border-hi hover:text-t8-text">{t('filters.clear')}</button>
         )}
       </div>
+      {tagsOpen && (
+        <div className="no-drag flex flex-wrap items-center gap-1.5">
+          {ALL_TAGS.map((tag) => {
+            const isActive = filters.activeTags.includes(tag)
+            const isPulsing = lastPulsedTag === tag
+            return (
+              <button key={tag} onClick={() => handleTagClick(tag)} aria-pressed={isActive}
+                className={`flex-shrink-0 cursor-pointer rounded-t8 border px-2 py-0.5 font-hud text-[10px] font-semibold transition-colors ${
+                  isActive
+                    ? 'border-t8-red/60 bg-t8-red/20 text-t8-red'
+                    : 'border-t8-border bg-t8-graphite/40 text-t8-text-2 hover:border-t8-border-hi hover:text-t8-text'
+                } ${isPulsing ? 'animate-tag-pulse' : ''}`}>
+                {t(`filters.tags.${tag}`) || tag}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1 font-hud text-[10px] text-t8-text-2">

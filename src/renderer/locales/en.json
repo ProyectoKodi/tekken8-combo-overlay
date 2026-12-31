@@ -30,6 +30,7 @@
     "sort_hits": "Most hits",
     "clear": "Clear",
     "learned": "Learned",
+    "tags_button": "Tags",
     "tags": {
       "Heat": "Heat",
       "Wall": "Wall",
