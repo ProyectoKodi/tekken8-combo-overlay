@@ -17,11 +17,11 @@ const ROOT = path.resolve(import.meta.dirname, '..')
 const SRC = path.join(ROOT, 'assets-src')
 const OUT = path.join(ROOT, 'src/renderer/assets/banner')
 
-/** Fondos elegidos a mano; el resto se queda en assets-src hasta que se pida --all. */
-const CURATED_BACKGROUNDS = [
-  'banner-bg-1', 'banner-bg-2', 'banner-bg-3', 'banner-bg-4', 'banner-bg-5',
-  'banner-bg-6', 'banner-bg-7', 'banner-bg-8', 'banner-bg-9', 'banner-bg-17',
-]
+/**
+ * Fondos que entran al paquete. F4.19-B: los 19, para que la galería del
+ * Perfil del jugador pueda ofrecerlos todos. Los PNG originales no se tocan.
+ */
+const CURATED_BACKGROUNDS = Array.from({ length: 19 }, (_, i) => `banner-bg-${i + 1}`)
 
 const IMAGE_EXT = /\.(png|jpe?g|webp)$/i
 

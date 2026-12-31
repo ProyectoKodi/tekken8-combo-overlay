@@ -4,6 +4,13 @@
 
   "default_agent": "build",
 
+  "compaction": {
+    "auto": true,
+    "background": true,
+    "keep": { "tokens": 24000 },
+    "buffer": "20%"
+  },
+
   "permissions": [
     {
       "action": "read",

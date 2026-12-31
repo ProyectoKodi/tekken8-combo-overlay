@@ -1,5 +1,5 @@
-import { punishmentFrames } from './derived'
-import { canPunish } from './punishment'
+import { punishmentFrames } from './derived.ts'
+import { canPunish } from './punishment.ts'
 import {
   cleanText,
   isKnownCharacter,
@@ -8,7 +8,7 @@ import {
   parseOptionalInteger,
   parseStoredJson,
   type OptionalIntegerInput,
-} from './localStore'
+} from './localStore.ts'
 
 /**
  * F4.39 — Ejercicios locales del Punishment Trainer.

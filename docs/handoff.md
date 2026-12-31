@@ -1,3 +1,12 @@
+## F4.40 — Catálogo técnico offline, cierre en alcance reducido (2026-12-31)
+
+- **Estado:** Frame Data y Castigos ya existían en el repositorio; se verificaron y se añadió `tests/catalog.test.ts` a `npm test`. Typecheck PASS; `npm test` 115/115 PASS.
+- **Descartado por decisión del usuario:** módulo de agarres y Throw Break. No se reintroducen.
+- **Catálogo:** no regenerado (`wavu-catalog-v1.json` sin cambios). Todo sigue como `Fuente comunitaria`; ninguna entrada `Verificado`.
+- **Fuentes:** `td_t8` sigue vacía (pendiente). Las cifras de la nota original no son reproducibles.
+- **Archivos:** `package.json` (modificado); `docs/F4.40_catalogo_offline.md`, `scripts/m2-wavu-catalog.mjs` y `tests/catalog.test.ts` (nuevos, sin seguimiento). Sin commits ni staging.
+- **Informe:** `docs/F4.40_catalogo_offline.md`.
+
 ## Integridad 4.0.0 — Reconciliación R1, actualización documental R1.1 (2026-12-28)
 
 - **R1 (reconciliación, solo lectura):** los hashes de `src/shared/integrityRefs.ts`, `MANIFEST_SHA256_4.0.0.txt` y `RELEASE_CANDIDATE_4.0.0.sha256` no coincidían con los artefactos existentes en `src-tauri\target\release` (build 2026-12-26, F7.4.1). Las referencias antiguas (2026-12-20) apuntaban a instaladores que ya no existen.

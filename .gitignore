@@ -48,3 +48,16 @@ auditoria*.md
 # Claves privadas y certificados
 *.pem
 *.key
+
+# Perfil aislado de pruebas de la app (T8_TEST_PROFILE_DIR); nunca datos reales
+.local-test-profile/
+
+# Archivos de trabajo locales (scripts y volcados sueltos, no del proyecto)
+fix_sync*.py
+git_status.txt
+gitstatus*.txt
+results.txt
+summary*.txt
+test-errors.txt
+/null
+src-tauri/cargo-warnings.txt

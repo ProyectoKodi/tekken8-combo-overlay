@@ -23,6 +23,10 @@ Sistema operativo objetivo: Windows 11 de 64 bits.
 
 La aplicación es una herramienta de entrenamiento y consulta de combos para Tekken 8.
 
+## CONTEXTO ENTRE SESIONES
+
+Al iniciar cualquier sesión o chat nuevo, leer `docs/handoff.md` antes de trabajar: contiene el estado actual del proyecto, la rama activa, los cambios pendientes y los próximos pasos. Actualizarlo al cerrar cada fase para no perder contexto.
+
 ## OBJETIVO PRINCIPAL
 
 Reingeniería completa de la aplicación existente, manteniendo las funcionalidades útiles y creando una nueva arquitectura basada en:
