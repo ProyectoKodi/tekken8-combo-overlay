@@ -5,6 +5,7 @@ import { DEFAULT_PAD_MAP, PAD_SOURCES, PAD_WIZARD_STEPS, advancePadWizard, risin
 import { readAutoSyncEnabled, writeAutoSyncEnabled } from '../utils/autoSync'
 import { readHighContrast, applyHighContrast } from '../utils/highContrast'
 import { buildBackup, parseBackup, applyBackup } from '../utils/settingsBackup'
+import { buildComboProgress, parseComboProgress } from '../utils/comboProgressBackup'
 import { requestNotifyPermission } from '../utils/systemNotify'
 import { pushToast } from '../store/toastStore'
 import {
@@ -71,6 +72,32 @@ export default function HudSettings() {
       window.location.reload()
     } catch {
       pushToast(t('hud.settings_invalid'), 'error', 5000)
+    }
+  }
+  // Favoritos y aprendidos: solo IDs. Importar suma los que faltan y no quita ninguno.
+  const exportProgress = () => {
+    const { favoriteIds, learnedIds } = useOverlayStore.getState()
+    const blob = new Blob([JSON.stringify(buildComboProgress(favoriteIds, learnedIds), null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `tekken8-progreso-combos-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  const importProgress = async (file: File) => {
+    try {
+      const data = parseComboProgress(await file.text())
+      let added = 0
+      for (const id of new Set(data.favorites)) {
+        if (!useOverlayStore.getState().favoriteIds.has(id)) { await useOverlayStore.getState().toggleFavorite(id); added++ }
+      }
+      for (const id of new Set(data.learned)) {
+        if (!useOverlayStore.getState().learnedIds.has(id)) { await useOverlayStore.getState().toggleLearned(id); added++ }
+      }
+      pushToast(useOverlayStore.getState().t('hud.progress_imported', { n: added }), 'ok')
+    } catch {
+      pushToast(useOverlayStore.getState().t('hud.settings_invalid'), 'error', 5000)
     }
   }
   const updateGamepad = (patch: Partial<GamepadPrefs>) => {
@@ -260,6 +287,11 @@ export default function HudSettings() {
           <label className="cursor-pointer rounded-t8 border border-t8-border px-2 py-1 font-hud text-[10px] text-t8-text-2 hover:text-t8-text">
             {t('hud.import_settings')}
             <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importSettings(f) }} />
+          </label>
+          <Button size="xs" onClick={exportProgress}>{t('hud.export_progress')}</Button>
+          <label className="cursor-pointer rounded-t8 border border-t8-border px-2 py-1 font-hud text-[10px] text-t8-text-2 hover:text-t8-text">
+            {t('hud.import_progress')}
+            <input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importProgress(f) }} />
           </label>
           <Button size="xs" onClick={async () => { const ok = await requestNotifyPermission(); pushToast(t(ok ? 'hud.notify_on' : 'hud.notify_off'), ok ? 'ok' : 'warn') }}>{t('hud.notify_enable')}</Button>
         </div>

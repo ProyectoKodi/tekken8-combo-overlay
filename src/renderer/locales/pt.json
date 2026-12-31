@@ -585,7 +585,10 @@
     "quick_video": "Vídeo",
     "quick_empty": "Não há nenhum combo na lista",
     "quick_no_video": "O primeiro combo não tem vídeo",
-    "panel_voice": "Voice Rooms"
+    "panel_voice": "Voice Rooms",
+    "export_progress": "Exportar progresso dos combos",
+    "import_progress": "Importar progresso dos combos",
+    "progress_imported": "Progresso importado: {{n}} alterações"
   },
   "voice": {
     "title": "Voice Rooms",
@@ -768,7 +771,10 @@
     "status_practiced": "Praticado",
     "status_practiced_hint": "Há tentativas registradas neste combo; nenhuma sessão aberta",
     "character_stats": "Total {{character}}: {{hits}}/{{attempts}} · {{rate}}%",
-    "character_stats_hint": "Acertos / tentativas de todos os combos deste personagem"
+    "character_stats_hint": "Acertos / tentativas de todos os combos deste personagem",
+    "by_character": "Por personagem",
+    "by_character_hint": "Ver acertos e erros de cada personagem praticado",
+    "by_character_empty": "Sem tentativas ainda"
   },
   "video": {
     "title": "Vídeo do combo",

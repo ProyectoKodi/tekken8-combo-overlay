@@ -343,6 +343,22 @@ export function totalsForCharacter(
   return { attempts, hits }
 }
 
+/** Resumen de práctica por personaje, del que más intentos tiene al que menos. */
+export function practiceStatsByCharacter(progress: PracticeProgress): { character: string; attempts: number; hits: number; rate: number }[] {
+  const byChar = new Map<string, { character: string; attempts: number; hits: number }>()
+  for (const entry of Object.values(progress.exercises)) {
+    const key = normalizeCharacter(entry.character)
+    const row = byChar.get(key) ?? { character: entry.character, attempts: 0, hits: 0 }
+    row.attempts += entry.attempts
+    row.hits += entry.hits
+    byChar.set(key, row)
+  }
+  return [...byChar.values()]
+    .filter((row) => row.attempts > 0)
+    .map((row) => ({ ...row, rate: hitRate(row) }))
+    .sort((a, b) => b.attempts - a.attempts || a.character.localeCompare(b.character))
+}
+
 export function practiceTotals(progress: PracticeProgress): { attempts: number; hits: number } {
   let attempts = 0
   let hits = 0

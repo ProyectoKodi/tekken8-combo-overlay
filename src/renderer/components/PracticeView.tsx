@@ -10,6 +10,7 @@ import {
   hitRate,
   loadPracticeProgress,
   practiceExerciseStatus,
+  practiceStatsByCharacter,
   recordPracticeAttempt,
   savePracticeProgress,
   totalsForCharacter,
@@ -50,6 +51,7 @@ export default function PracticeView() {
   // Resumen de la sesión abierta: intentos y aciertos desde que se mostró el combo.
   const logRef = useRef({ attempts: 0, hits: 0 })
   const [showSummary, setShowSummary] = useState(false)
+  const [showCharStats, setShowCharStats] = useState(false)
   const closeRef = useRef<() => void>(() => {})
   const t = useOverlayStore((s) => s.t)
   const rowRef = useRef<HTMLDivElement>(null)
@@ -105,6 +107,7 @@ export default function PracticeView() {
   const session = combo ? activePracticeSession(progress, combo.character, combo.id) : undefined
   const exerciseStatus: PracticeExerciseStatus = combo ? practiceExerciseStatus(progress, combo.character, combo.id) : 'new'
   const characterTotals = combo ? totalsForCharacter(progress, combo.character) : { attempts: 0, hits: 0 }
+  const charStats = practiceStatsByCharacter(progress)
   const STATUS_STYLE: Record<PracticeExerciseStatus, string> = {
     new: 'border-white/10 bg-white/5 text-t8-text-2',
     active: 'border-t8-warning/50 bg-t8-warning/10 text-t8-warning',
@@ -281,6 +284,9 @@ export default function PracticeView() {
               </span>
             )}
           </div>
+          <button type="button" onClick={() => setShowCharStats((v) => !v)} aria-pressed={showCharStats} title={t('practice.by_character_hint')} className="flex h-[22px] cursor-pointer items-center rounded-t8 border border-t8-border px-1.5 font-hud text-[9px] uppercase tracking-wide text-t8-text-2 transition-colors hover:border-t8-border-hi hover:text-t8-text">
+            {t('practice.by_character')}
+          </button>
           {session ? (
             <>
               <button type="button" onClick={() => registerAttempt(true)} title={t('practice.record_hit')} className="flex h-[22px] cursor-pointer items-center gap-0.5 rounded-t8 border border-t8-success/50 bg-t8-success/10 px-1.5 font-hud text-[9px] font-bold uppercase tracking-wide text-t8-success transition-colors hover:bg-t8-success/20">
@@ -301,6 +307,16 @@ export default function PracticeView() {
         </div>
       </div>
       </div>
+
+      {showCharStats && (
+        <div className="no-drag flex flex-shrink-0 flex-col gap-0.5 border-t border-t8-border bg-t8-carbon/80 px-2 py-1 font-mono text-[9px] text-t8-text-2">
+          {charStats.length === 0 ? (
+            <span>{t('practice.by_character_empty')}</span>
+          ) : charStats.map((row) => (
+            <span key={row.character}>{t('practice.character_stats', { character: row.character, hits: row.hits, attempts: row.attempts, rate: row.rate })}</span>
+          ))}
+        </div>
+      )}
 
       {showSummary && (
         <div onMouseDown={(e) => e.stopPropagation()} className="no-drag absolute inset-0 z-50 flex flex-col items-center justify-center gap-2 bg-t8-carbon/95 font-hud text-t8-text">
