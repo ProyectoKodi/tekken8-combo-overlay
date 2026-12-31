@@ -3,6 +3,7 @@ import { useOverlayStore, type ThemeColor } from '../store/overlayStore'
 import { pushToast } from '../store/toastStore'
 import type { Language } from '../locales'
 import HelpModal from './HelpModal'
+import t8Logo from '../assets/brand/t8-logo.png'
 import Icon from './ui/Icon'
 import Tooltip from './ui/Tooltip'
 
@@ -93,16 +94,22 @@ export default function WindowControls() {
             </button>
           )}
           {/* Watcher de Tekken: píldora compacta con punto de estado */}
+          {/* Marca T8: encendida mientras el juego corre, apagada si no */}
           <span
-            className={`flex items-center gap-1 rounded-full border px-1.5 py-0.5 font-hud text-[8px] font-bold uppercase tracking-wider transition-all ${
-              tekkenRunning
-                ? 'border-t8-success/60 bg-t8-success/15 text-t8-success'
-                : 'border-t8-border bg-white/[0.03] text-t8-text-2/60'
-            }`}
+            className="flex h-8 items-center justify-center rounded-t8 px-1 transition-all duration-300"
             title={tekkenRunning ? t('tips.tekken_detected') : t('tips.tekken_hidden')}
+            role="status"
           >
-            <span className={`h-1 w-1 rounded-full ${tekkenRunning ? 'animate-pulse bg-t8-success' : 'bg-t8-text-2/40'}`} />
-            Tekken
+            <img
+              src={t8Logo}
+              alt={tekkenRunning ? t('tips.tekken_detected') : t('tips.tekken_hidden')}
+              draggable={false}
+              className={`h-6 w-auto select-none transition-all duration-300 ${
+                tekkenRunning
+                  ? 'opacity-100 drop-shadow-[0_0_6px_rgba(236,28,100,0.75)]'
+                  : 'opacity-35 grayscale'
+              }`}
+            />
           </span>
         </div>
 
