@@ -4,11 +4,12 @@ import { cacheAgeLabel } from '../utils/cacheAge'
 import { CHARACTER_SLUGS, ROUTINE_ID, normalizeCharName } from '../types/combo'
 import type { CharacterMeta, ComboProgress } from '../types/characterMeta'
 import { generateProgressCard } from '../utils/shareCard'
+import Modal from './ui/Modal'
 import { pushToast } from '../store/toastStore'
 import Icon from './ui/Icon'
 import ModuleHeader from './ui/ModuleHeader'
 import CharacterPortrait from './CharacterPortrait'
-import { fighterMeta } from '../utils/fighterData'
+import { fighterMeta, logoImage } from '../utils/fighterData'
 import CharacterMetaCard from './CharacterMetaCard'
 import RosterGrid from './RosterGrid'
 
@@ -24,6 +25,7 @@ function freshnessDot(fetchedAt: number | undefined, t: (path: string) => string
 // ── Modo completo: escenario 1P con retrato, ficha y roster a la derecha ──
 function Spotlight({ name, slug, meta, progress, dot, isCurrent, loading, onConfirm, roster }: { name: string; slug: string; meta: Partial<CharacterMeta>; progress?: ComboProgress; dot: { color: string; title: string } | null; isCurrent: boolean; loading: boolean; onConfirm: () => void; roster: ReactNode }) {
   const t = useOverlayStore((s) => s.t)
+  const logo = logoImage(name)
   return (
     <section
       className="no-drag relative grid min-h-[220px] flex-1 grid-cols-1 grid-rows-[minmax(0,40%)_minmax(0,1fr)] overflow-hidden rounded-t8-lg border border-t8-border-hi shadow-t8-card md:grid-cols-[minmax(0,43%)_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]"
@@ -33,16 +35,22 @@ function Spotlight({ name, slug, meta, progress, dot, isCurrent, loading, onConf
         <CharacterPortrait name={name} slug={slug} className="absolute inset-0 h-full w-full object-cover object-top" initialsClass="text-7xl" />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-transparent to-[#0f1117]" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-[#0f1117] to-transparent" />
-        <div className="absolute bottom-4 left-4 right-4 md:right-auto md:w-[60%]">
+        <div className="absolute bottom-4 left-4 md:w-[55%]">
           <CharacterMetaCard
-            name={name}
             meta={meta}
             progress={progress}
             statusLabel={isCurrent ? t('spotlight.active') : t('spotlight.preview')}
-            dot={dot}
             loading={loading}
             onOpen={onConfirm}
           />
+        </div>
+        <div className="pointer-events-none absolute bottom-4 right-4 flex max-w-[42%] items-center gap-2">
+          {logo ? (
+            <img src={logo} alt={name} className="max-h-24 max-w-full object-contain object-right drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" />
+          ) : (
+            <h2 className="truncate text-right font-hud text-3xl font-black italic uppercase leading-none tracking-wide text-[#e11d48] drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{name}</h2>
+          )}
+          {dot && <span className={`h-2 w-2 flex-shrink-0 rounded-full ring-1 ring-black/60 ${dot.color}`} title={dot.title} />}
         </div>
       </div>
       <div className="flex min-h-0 min-w-0 flex-col p-3">{roster}</div>
@@ -101,36 +109,46 @@ export default function CharacterSelector() {
   const [progress, setProgress] = useState<Record<string, ComboProgress> | null>(null)
   const [freshness, setFreshness] = useState<Record<string, number> | null>(null)
   const [sharing, setSharing] = useState(false)
+  // Vista previa de la tarjeta antes de descargarla o copiarla
+  const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null)
+  useEffect(() => () => { if (card) URL.revokeObjectURL(card.url) }, [card])
   // Solo la vista previa es estado local; el protagonista sale de ella o de la selección global.
   const [previewCharacter, setPreviewCharacter] = useState<string | null>(null)
   const [query, setQuery] = useState('')
   const gridRef = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
-  /** Genera la tarjeta PNG de progreso: copia al portapapeles + descarga. */
+  /** Genera la tarjeta PNG de progreso y la muestra para revisarla antes de guardarla. */
   const handleShare = async () => {
     setSharing(true)
     try {
       const blob = await generateProgressCard(language, progress)
       if (!blob) throw new Error('sin tarjeta')
-      // Descarga local
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `progreso-tekken-${new Date().toISOString().slice(0, 10)}.png`
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 5000)
-      // Copia al portapapeles (mejor esfuerzo: no todos los contextos lo permiten)
-      let copied = false
-      try {
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
-        copied = true
-      } catch { /* sin permiso: queda la descarga */ }
-      pushToast(t(copied ? 'share.saved_copy' : 'share.saved_download'), 'ok')
+      setCard({ blob, url: URL.createObjectURL(blob) })
     } catch {
       pushToast(t('share.failed'), 'warn')
     } finally {
       setSharing(false)
+    }
+  }
+
+  /** Descarga la tarjeta y la copia al portapapeles (mejor esfuerzo). */
+  const saveCard = async () => {
+    if (!card) return
+    try {
+      const a = document.createElement('a')
+      a.href = card.url
+      a.download = `progreso-tekken-${new Date().toISOString().slice(0, 10)}.png`
+      a.click()
+      let copied = false
+      try {
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': card.blob })])
+        copied = true
+      } catch { /* sin permiso: queda la descarga */ }
+      pushToast(t(copied ? 'share.saved_copy' : 'share.saved_download'), 'ok')
+      setCard(null)
+    } catch {
+      pushToast(t('share.failed'), 'warn')
     }
   }
 
@@ -304,6 +322,21 @@ export default function CharacterSelector() {
           <EmptyHeroState compact={false} />
           {roster}
         </div>
+      )}
+      {card && (
+        <Modal
+          title={t('share.preview_title')}
+          onClose={() => setCard(null)}
+          maxWidth="max-w-xl"
+          footer={
+            <div className="flex justify-end gap-2">
+              <button onClick={() => setCard(null)} className="cursor-pointer rounded-t8 border border-t8-border px-3 py-1.5 font-hud text-[10px] font-bold uppercase tracking-wider text-t8-text-2 hover:text-t8-text">{t('share.cancel')}</button>
+              <button onClick={saveCard} className="cursor-pointer rounded-t8 border border-t8-red/50 bg-t8-red px-3 py-1.5 font-hud text-[10px] font-bold uppercase tracking-wider text-white hover:bg-t8-red-bright">{t('share.save')}</button>
+            </div>
+          }
+        >
+          <img src={card.url} alt={t('share.preview_title')} className="mx-auto max-h-[60vh] w-auto rounded-t8 object-contain" />
+        </Modal>
       )}
     </div>
   )

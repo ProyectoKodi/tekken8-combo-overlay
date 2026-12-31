@@ -31,12 +31,15 @@ const SINGLE_INSTANCE_EVENT: &str = "Local\\Tekken8ComboOverlayPro4.0.0.activate
 /// Estado de instancia única vivo durante todo el proceso (el mutex debe
 /// persistir; el sistema lo libera al morir el proceso, pero se cierra
 /// explícitamente en `on_window_event` para trazabilidad).
+// shortcut: el campo solo existe para mantener vivo el handle del mutex; no se lee.
 #[cfg(windows)]
+#[allow(dead_code)]
 struct SingleInstanceState {
     mutex: MutexPtr,
 }
 
 #[cfg(windows)]
+#[allow(dead_code)]
 struct MutexPtr(*mut core::ffi::c_void);
 
 #[cfg(windows)]
@@ -225,13 +228,13 @@ pub fn run() {
             commands::get_user_prefs,
             commands::set_user_pref,
             commands::clear_cache,
+            commands::refresh_character_combos,
             commands::set_auto_launch,
             commands::get_auto_launch,
             commands::get_hotkeys,
             commands::set_hotkey,
             commands::get_tekken_status,
             commands::set_opacity,
-            commands::refresh_character_combos,
             commands::toggle_click_through,
             commands::set_click_through_hover,
             commands::set_click_through_safe_height,

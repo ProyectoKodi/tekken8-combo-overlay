@@ -14,6 +14,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     { icon: 'eye', title: t('onboarding.s1_title'), desc: t('onboarding.s1_desc') },
     { icon: 'download', title: t('onboarding.s2_title'), desc: t('onboarding.s2_desc') },
     { icon: 'play', title: t('onboarding.s3_title'), desc: t('onboarding.s3_desc') },
+    { icon: 'search', title: t('onboarding.s4_title'), desc: t('onboarding.s4_desc') },
   ]
   const last = step === steps.length - 1
   const finish = () => {

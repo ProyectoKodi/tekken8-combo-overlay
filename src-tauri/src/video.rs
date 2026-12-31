@@ -14,20 +14,9 @@ pub const VIDEO_LABEL: &str = "video";
 /// Evento con la URL de vídeo (`string`).
 pub const EVENT_VIDEO_URL: &str = "video-url";
 
-/// Altura mínima de la ventana vídeo (32 px de barra + 16:9 de 560).
-const MIN_HEIGHT: f64 = 32.0;
-/// Anchura fija del reproductor YouTube.
-const PLAYER_W: f64 = 560.0;
-/// Relación de aspecto 16:9.
-const ASPECT_RATIO: f64 = 16.0 / 9.0;
-/// Altura derivada del ancho fijo.
-const PLAYER_H: f64 = PLAYER_W / ASPECT_RATIO; // 352.0
-
 /// Estado gestionado por Tauri.
 #[derive(Debug, Default)]
 pub struct VideoState {
-    /// Referencia débil a la ventana (usada por handlers).
-    window_label: String,
     /// URL pendiente a enviar al renderizado tras carga.
     pending_url: std::sync::Mutex<Option<String>>,
     /// Bandera de si el servidor local está activo.
@@ -35,14 +24,6 @@ pub struct VideoState {
 }
 
 impl VideoState {
-    fn new(label: &str) -> Self {
-        Self {
-            window_label: label.to_string(),
-            pending_url: std::sync::Mutex::new(None),
-            server_active: AtomicBool::new(false),
-        }
-    }
-
     fn set_pending_url(&self, url: Option<String>) {
         if let Ok(mut guard) = self.pending_url.lock() {
             *guard = url;
@@ -156,31 +137,6 @@ pub fn set_server_active_state(app: &AppHandle, state: &VideoState, active: bool
     Ok(())
 }
 
-/// Geometría de la ventana vídeo (ancho fijo 560, altura proporcional 16:9 + barra).
-fn video_geometry(
-    work_w: f64,
-    work_h: f64,
-) -> (f64, f64, f64, f64) {
-    let width = PLAYER_W.min(work_w);
-    let height = (PLAYER_H + MIN_HEIGHT).min(work_h);
-    let x = (work_w - width) / 2.0;
-    let y = (work_h - height) / 2.0;
-    (x, y, width, height)
-}
-
-/// Área de trabajo del monitor principal.
-fn primary_work_area(app: &AppHandle) -> Result<(f64, f64, f64, f64), String> {
-    let monitor = app
-        .primary_monitor()
-        .map_err(|err| format!("no se pudo consultar el monitor principal: {err}"))?
-        .ok_or_else(|| "no hay un monitor principal disponible".to_string())?;
-    let scale = monitor.scale_factor();
-    let work = monitor.work_area();
-    let position = work.position.to_logical::<f64>(scale);
-    let size = work.size.to_logical::<f64>(scale);
-    Ok((position.x, position.y, size.width, size.height))
-}
-
 // ---------------------------------------------------------------------------
 // API pública usada por los comandos y los atajos
 // ---------------------------------------------------------------------------
@@ -224,28 +180,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn video_geometry_centrado() {
-        let (x, y, w, h) = video_geometry(1920.0, 1080.0);
-        // PLAYER_H = 560 / (16/9) = 315, height = 315 + 32 = 347
-        // x = (1920 - 560) / 2 = 680, y = (1080 - 347) / 2 = 366.5
-        assert!((x - 680.0).abs() < 1.0);
-        assert!((y - 366.5).abs() < 1.0);
-        assert!((w - 560.0).abs() < 1.0);
-        assert!((h - 347.0).abs() < 1.0);
-    }
-
-    #[test]
-    fn video_geometry_no_excede_el_monitor() {
-        let (x, y, w, h) = video_geometry(800.0, 600.0);
-        assert!(w <= 800.0);
-        assert!(h <= 600.0);
-        assert!(x >= 0.0);
-        assert!(y >= 0.0);
-    }
-
-    #[test]
     fn pending_url_cycle() {
-        let state = VideoState::new("video");
+        let state = VideoState::default();
         assert!(state.take_pending_url().is_none());
         state.set_pending_url(Some("http://example.com/video".to_string()));
         assert_eq!(

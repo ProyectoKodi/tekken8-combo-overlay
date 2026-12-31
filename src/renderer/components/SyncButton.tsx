@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useOverlayStore } from '../store/overlayStore'
 
 const STATUS_KEYS: Record<string, string> = {
@@ -27,6 +28,13 @@ export default function SyncButton() {
   const status = useOverlayStore((s) => s.syncStatus)
   const info = useOverlayStore((s) => s.syncInfo)
   const syncLibrary = useOverlayStore((s) => s.syncLibrary)
+  // Sincronizar todo tarda minutos: el primer clic arma la acción y el segundo la lanza.
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return
+    const timer = window.setTimeout(() => setArmed(false), 4000)
+    return () => window.clearTimeout(timer)
+  }, [armed])
 
   const busy = status === 'syncing'
   const label = t(STATUS_KEYS[status] ?? 'sync.not_loaded')
@@ -69,7 +77,11 @@ export default function SyncButton() {
   return (
     <button
       type="button"
-      onClick={() => { void syncLibrary() }}
+      onClick={() => {
+        if (!armed) { setArmed(true); return }
+        setArmed(false)
+        void syncLibrary()
+      }}
       disabled={busy}
       aria-label={`${label}. ${detail}`}
       className={`no-drag cursor-pointer rounded-t8 border px-2 py-0.5 font-hud text-[9px] uppercase tracking-wider transition-colors duration-120 disabled:cursor-default disabled:opacity-60 ${
@@ -83,7 +95,7 @@ export default function SyncButton() {
       }`}
       title={detail}
     >
-      {busy ? '…' : '↻'} {label}
+      {busy ? '…' : '↻'} {armed ? t('sync.confirm') : label}
       {pageText ? <span className="ml-1 opacity-80">{pageText}</span> : null}
     </button>
   )

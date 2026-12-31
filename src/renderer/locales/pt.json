@@ -76,6 +76,7 @@
     "style": "Estilo de luta",
     "nationality": "Nacionalidade",
     "open": "Abrir Combos (Enter)",
+    "open_short": "Combo",
     "progress": "Progresso de combos"
   },
   "help": {
@@ -219,6 +220,9 @@
     "now": "Atualizar agora"
   },
   "share": {
+    "preview_title": "Pré-visualização do cartão",
+    "save": "Salvar cartão",
+    "cancel": "Cancelar",
     "button": "Compartilhar progresso",
     "hint": "Gera uma imagem PNG com seu progresso",
     "generating": "Gerando…",
@@ -241,7 +245,9 @@
     "s2_title": "Sincronize o guia",
     "s2_desc": "O botão de sync baixa os combos mais recentes do site e avisa sobre novos.",
     "s3_title": "Pratique e memorize",
-    "s3_desc": "Toque ▶ em qualquer combo: a faixa de prática abre sobre o jogo, navegue com F6/F7 e marque aprendidos com ✔."
+    "s3_desc": "Toque ▶ em qualquer combo: a faixa de prática abre sobre o jogo, navegue com F6/F7 e marque aprendidos com ✔.",
+    "s4_title": "Teclado rápido",
+    "s4_desc": "Na grade, setas ou WASD para mover, Enter para abrir e / para pesquisar."
   },
   "themes": {
     "dorado": "Dourado clássico",
@@ -284,6 +290,7 @@
     "title": "Perfil do jogador",
     "edit": "Editar perfil",
     "preview": "Pré-visualização",
+    "section_data": "Dados",
     "section_character": "Personagem",
     "section_background": "Fundo",
     "section_rank": "Rank",
@@ -546,7 +553,8 @@
   "review": {
     "due_filter": "Revisar hoje ({{n}})",
     "mark": "Marcar revisão",
-    "due_toast": "Você tem {{n}} combos para revisar hoje"
+    "due_toast": "Você tem {{n}} combos para revisar hoje",
+    "due_toast_one": "Você tem 1 combo para revisar hoje"
   },
   "hud": {
     "wizard_prompt": "Pressione no controle o botão para {{name}}",

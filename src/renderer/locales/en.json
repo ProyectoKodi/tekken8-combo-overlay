@@ -76,6 +76,7 @@
     "style": "Fighting style",
     "nationality": "Nationality",
     "open": "Open Combos (Enter)",
+    "open_short": "Combo",
     "progress": "Combo progress"
   },
   "help": {
@@ -219,6 +220,9 @@
     "now": "Update now"
   },
   "share": {
+    "preview_title": "Card preview",
+    "save": "Save card",
+    "cancel": "Cancel",
     "button": "Share progress",
     "hint": "Generates a PNG image with your progress",
     "generating": "Generating…",
@@ -241,7 +245,9 @@
     "s2_title": "Sync the guide",
     "s2_desc": "The sync button downloads the latest combos from the site and tells you about new ones.",
     "s3_title": "Practice & memorize",
-    "s3_desc": "Hit ▶ on any combo: a practice strip opens over your game, navigate with F6/F7 and mark learned ones with ✔."
+    "s3_desc": "Hit ▶ on any combo: a practice strip opens over your game, navigate with F6/F7 and mark learned ones with ✔.",
+    "s4_title": "Quick keyboard",
+    "s4_desc": "On the grid, arrows or WASD to move, Enter to open and / to search."
   },
   "themes": {
     "dorado": "Classic gold",
@@ -284,6 +290,7 @@
     "title": "Player profile",
     "edit": "Edit profile",
     "preview": "Preview",
+    "section_data": "Details",
     "section_character": "Character",
     "section_background": "Background",
     "section_rank": "Rank",
@@ -546,7 +553,8 @@
   "review": {
     "due_filter": "Review today ({{n}})",
     "mark": "Mark reviewed",
-    "due_toast": "You have {{n}} combos to review today"
+    "due_toast": "You have {{n}} combos to review today",
+    "due_toast_one": "You have 1 combo to review today"
   },
   "hud": {
     "wizard_prompt": "Press the pad button for {{name}}",

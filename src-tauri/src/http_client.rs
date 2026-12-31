@@ -12,7 +12,6 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const TOTAL_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_REDIRECTS: usize = 5;
 const MAX_ATTEMPTS: usize = 3;
-const MAX_RETRY_WAIT: Duration = Duration::from_secs(5);
 const USER_AGENT: &str = "Tekken8ComboOverlayPro/4.0.0 (+desktop combo library)";
 
 #[derive(Debug, Clone)]
@@ -48,48 +47,13 @@ fn is_retryable(error: &str) -> bool {
         && !error.contains("TOO_LARGE")
 }
 
-fn retry_delay(error: &str, attempt: usize) -> Duration {
+fn retry_delay(_error: &str, attempt: usize) -> Duration {
     let base = std::time::Duration::from_millis(250);
     match attempt {
         0 => base,
         1 => base + std::time::Duration::from_millis(500),
         _ => base + std::time::Duration::from_millis(1000),
     }
-}
-
-fn attr<'a>(tag: &'a str, key: &str) -> Option<String> {
-    let mut idx = 0;
-    while let Some(offset) = tag[idx..].find(key) {
-        let start = idx + offset + key.len();
-        if start < tag.len() && tag[start..].starts_with('=') {
-            let val_start = start + 1;
-            if val_start < tag.len() {
-                match tag.as_bytes()[val_start] {
-                    b'"' => {
-                        let mut val_idx = val_start + 1;
-                        let mut result = String::new();
-                        while val_idx < tag.len() && tag.as_bytes()[val_idx] != b'"' {
-                            result.push(tag.as_bytes()[val_idx] as char);
-                            val_idx += 1;
-                        }
-                        return Some(result);
-                    }
-                    b'\'' => {
-                        let mut val_idx = val_start + 1;
-                        let mut result = String::new();
-                        while val_idx < tag.len() && tag.as_bytes()[val_idx] != b'\'' {
-                            result.push(tag.as_bytes()[val_idx] as char);
-                            val_idx += 1;
-                        }
-                        return Some(result);
-                    }
-                    _ => {}
-                }
-            }
-        }
-        idx += offset + 1;
-    }
-    None
 }
 
 fn client() -> Result<reqwest::Client, String> {

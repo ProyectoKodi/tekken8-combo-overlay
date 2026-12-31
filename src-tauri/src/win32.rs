@@ -426,12 +426,11 @@ pub fn reg_delete_value(_sub_key: &str, _value_name: &str) -> Result<bool, i32> 
 // Apertura de URLs en el navegador del sistema (F4.21-D)
 // ---------------------------------------------------------------------------
 
-/// Abre `url` con el navegador predeterminado del usuario.
-///
-/// En Windows se usa `ShellExecuteW` (shell32): es la forma nativa de abrir una
-/// URL sin depender de una ventana de la app. Antes, `open_external_url` solo
-/// emitía un evento a la ventana de vídeo, que nadie escuchaba: el navegador
-/// nunca se abría.
+// Abre `url` con el navegador predeterminado del usuario.
+// En Windows se usa `ShellExecuteW` (shell32): es la forma nativa de abrir una
+// URL sin depender de una ventana de la app. Antes, `open_external_url` solo
+// emitía un evento a la ventana de vídeo, que nadie escuchaba: el navegador
+// nunca se abría.
 #[cfg(windows)]
 #[link(name = "shell32")]
 extern "system" {

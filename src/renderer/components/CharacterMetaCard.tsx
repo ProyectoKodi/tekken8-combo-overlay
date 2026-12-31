@@ -13,12 +13,10 @@ function MetaField({ label, value }: { label: string; value: string }) {
 }
 
 /** Bloque de metadatos bajo el nombre del personaje activo en 1P. */
-export default function CharacterMetaCard({ name, meta, progress, statusLabel, dot, loading, onOpen }: {
-  name: string
+export default function CharacterMetaCard({ meta, progress, statusLabel, loading, onOpen }: {
   meta: Partial<CharacterMeta>
   progress?: ComboProgress
   statusLabel: string
-  dot: { color: string; title: string } | null
   loading: boolean
   onOpen: () => void
 }) {
@@ -31,11 +29,7 @@ export default function CharacterMetaCard({ name, meta, progress, statusLabel, d
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-start gap-2">
-        <h2 className="min-w-0 truncate font-hud text-5xl font-black italic uppercase tracking-wide text-t8-text drop-shadow-lg">{name}</h2>
-        {dot && <span className={`mt-3 h-2 w-2 flex-shrink-0 rounded-full ring-1 ring-black/60 ${dot.color}`} title={dot.title} />}
-      </div>
-      <span className="font-hud text-[10px] font-bold uppercase italic tracking-[0.14em] text-t8-text-2/70">{statusLabel}</span>
+      <span className="w-max rounded-t8 bg-black/70 px-1.5 py-0.5 font-hud text-[10px] font-bold uppercase italic tracking-[0.14em] text-t8-text-2 shadow-sm">{statusLabel}</span>
 
       {(meta.fightingStyle || nationality) && (
         <div className="flex flex-col gap-2">
@@ -58,9 +52,10 @@ export default function CharacterMetaCard({ name, meta, progress, statusLabel, d
 
       <button
         onClick={() => !loading && onOpen()}
-        className="flex h-9 w-max cursor-pointer items-center justify-center gap-2 rounded-t8 border border-[#e11d48] bg-[#e11d48] px-4 font-hud text-[12px] font-bold tracking-wide text-white transition-[filter] hover:brightness-110 no-drag"
+        className="flex h-7 w-max cursor-pointer items-center justify-center gap-1.5 rounded-t8 border border-[#e11d48] bg-[#e11d48] px-3 font-hud text-[11px] font-bold uppercase tracking-wide text-white transition-[filter] hover:brightness-110 no-drag"
+        title={t('spotlight.open')}
       >
-        <Icon name="play" size={12} /> {t('spotlight.open')}
+        <Icon name="play" size={10} /> {t('spotlight.open_short')}
       </button>
     </div>
   )

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { RankData } from '../types/rank'
 import { bannerBackground, bannerPortrait, bannerRankArt } from '../utils/bannerAssets'
-import { fighterImage } from '../utils/fighterData'
+import { fighterImage, faceImage } from '../utils/fighterData'
 import { generateProfileCard } from '../utils/profileCard'
 import { playerDisplayName } from '../utils/bannerLookup'
 import { useOverlayStore } from '../store/overlayStore'
@@ -27,9 +27,6 @@ function initials(name: string): string {
     .slice(0, 2)
 }
 
-/** Desvanece el borde inferior del retrato para que no corte en seco. */
-const PORTRAIT_MASK = 'linear-gradient(to top, transparent 0%, #000 14%, #000 100%)'
-
 export default function PlayerBanner({ profile, onEdit, height = 64, showCaption = true }: Props) {
   const t = useOverlayStore((s) => s.t)
   const customBannerUrl = useOverlayStore((s) => s.customBannerUrl)
@@ -44,6 +41,8 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
   const background = bgFailed || !customBg ? autoBg : customBg
   useEffect(() => { setBgFailed(false) }, [customBg, profile.background])
   const portrait = useMemo(() => customPortraitUrl || fighterImage(profile.mainChar) || bannerPortrait(profile.mainChar), [customPortraitUrl, profile.mainChar])
+  // En el banner va la cara: foto propia si la hay, si no la cara oficial, si no el retrato.
+  const face = useMemo(() => customPortraitUrl || faceImage(profile.mainChar) || portrait, [customPortraitUrl, profile.mainChar, portrait])
   const rankArt = useMemo(() => bannerRankArt(profile.rank), [profile.rank])
 
   // Exportar/importar perfil en archivo JSON (sin diálogo nativo: descarga y selector del navegador).
@@ -118,13 +117,12 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
       <div className="relative flex h-full">
         {/* Retrato del personaje principal, fundido con el fondo. */}
         <div className="relative w-[104px] shrink-0">
-          {portrait ? (
+          {face ? (
             <img
-              src={portrait}
+              src={face}
               alt={profile.mainChar}
               draggable={false}
-              className="absolute bottom-0 left-1/2 h-full w-[104px] -translate-x-1/2 object-contain object-bottom drop-shadow-[0_4px_12px_rgba(0,0,0,0.85)]"
-              style={{ maskImage: PORTRAIT_MASK, WebkitMaskImage: PORTRAIT_MASK }}
+              className="absolute left-1/2 top-0 h-full w-[104px] -translate-x-1/2 object-cover object-[50%_8%]"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center text-3xl font-black text-white/20">
@@ -134,7 +132,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
         </div>
 
         {/* Datos del jugador */}
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-1.5 pr-2">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5 py-1.5 pl-4 pr-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <h2 className="min-w-0 truncate font-hud text-[18px] font-semibold leading-tight tracking-wide text-t8-text drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
               {playerDisplayName(profile.playerName, t('labels.player_default'))}
@@ -183,7 +181,7 @@ export default function PlayerBanner({ profile, onEdit, height = 64, showCaption
           {profile.tekkenIdCode && (
             <button
               onClick={() => navigator.clipboard.writeText(profile.tekkenIdCode).catch((err) => console.warn('[overlay] operación omitida:', err))}
-              className="block max-w-full truncate text-left font-mono text-[12px] text-t8-text-2 hover:text-t8-text"
+              className="block max-w-full whitespace-nowrap text-left font-mono text-[12px] leading-5 text-t8-text-2 hover:text-t8-text"
               title={t('tips.copy_id')}
             >
               ID Tekken: {profile.tekkenIdCode}

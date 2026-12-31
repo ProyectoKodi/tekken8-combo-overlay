@@ -6,6 +6,7 @@
  */
 import { getTranslation, Language } from '../locales'
 import { bannerPortrait, artSlugForCharacter } from './bannerAssets'
+import { fighterImage, faceImage } from './fighterData'
 import { toSlugMap } from './bannerLookup'
 
 // Arte oficial solo para esta tarjeta; el resto de personajes usa el arte de la app.
@@ -14,9 +15,14 @@ const SHARE_ART = toSlugMap(shareFiles)
 
 function shareArtUrl(character: string): string | null {
   const slug = artSlugForCharacter(character)
-  return (slug && SHARE_ART[slug]) || bannerPortrait(character)
+  // Cuerpo entero (fichas de tekken.com) antes que el busto del banner.
+  return (slug && SHARE_ART[slug]) || fighterImage(character) || bannerPortrait(character)
 }
 
+/**
+ * Caja de la figura (píxeles con alfa), para que el recorte de la cabeza no caiga
+ * en el margen transparente de la ficha. Si el canvas no puede leerse, usa la imagen entera.
+ */
 interface Progress { learned: number; total: number }
 type ProgressMap = Record<string, Progress> | null | undefined
 
@@ -147,19 +153,21 @@ export async function generateProgressCard(language: Language, progress: Progres
     const y = startY + row * rowH
     const pct = Math.round((p.learned / p.total) * 100)
 
-    const portraitUrl = shareArtUrl(name)
-    const img = portraitUrl ? await loadImg(portraitUrl) : null
+    // Cara oficial recortada a la cabeza y mostrada dentro de un círculo con aro.
+    const faceUrl = faceImage(name) ?? shareArtUrl(name)
+    const img = faceUrl ? await loadImg(faceUrl) : null
     ctx.save()
     ctx.beginPath()
     ctx.arc(x + 22, y + 22, 20, 0, Math.PI * 2)
     ctx.clip()
+    ctx.fillStyle = '#15151d'
+    ctx.fillRect(x + 2, y + 2, 40, 40)
     if (img) {
-      // Recorte cuadrado de la cabeza/busto: evita estirar cuerpos enteros en el círculo.
-      const side = Math.min(img.width, img.height * 0.55)
-      ctx.drawImage(img, (img.width - side) / 2, img.height * 0.02, side, side, x + 2, y + 2, 40, 40)
-    } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.08)'
-      ctx.fillRect(x + 2, y + 2, 40, 40)
+      // Cuadrado centrado en la cabeza (≈30 % de alto), sin el margen de la ficha.
+      const side = img.width * 0.75
+      const sx = (img.width - side) / 2
+      const sy = Math.max(0, Math.min(img.height - side, img.height * 0.3 - side / 2))
+      ctx.drawImage(img, sx, sy, side, side, x + 2, y + 2, 40, 40)
     }
     ctx.restore()
     ctx.strokeStyle = 'rgba(251,191,36,0.5)'

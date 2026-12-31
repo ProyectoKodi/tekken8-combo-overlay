@@ -115,6 +115,9 @@ export default function App() {
       // Recorrido inicial solo para usuarios nuevos (una vez)
       window.electronAPI.getUserPrefs().then((p) => {
         if (!p.onboarded) setShowOnboarding(true)
+        // Vuelve a cargar el último personaje elegido (se guarda en setCharacter).
+        const store = useOverlayStore.getState()
+        if (p.lastCharacter && !store.selectedCharacter) store.setCharacter(p.lastCharacter)
       }).catch((err) => console.warn('[overlay] operación omitida:', err))
 
       // La caché ya se mostró durante initPrefs/loadCombos. El arranque solo
@@ -133,7 +136,7 @@ export default function App() {
   useEffect(() => {
     const s = useOverlayStore.getState()
     const due = dueIds(parseReviewState(localStorage.getItem(REVIEW_KEY)), Date.now()).length
-    if (due > 0) pushToast(s.t('review.due_toast', { n: due }), 'info', 6000)
+    if (due > 0) pushToast(s.t(due === 1 ? 'review.due_toast_one' : 'review.due_toast', { n: due }), 'info', 6000)
   }, [])
   // Cualquier cambio de sección (barra lateral, atajos, HUD) cierra el panel Estado.
   useEffect(() => { setShowStatus(false) }, [activeView])
