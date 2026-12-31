@@ -225,8 +225,10 @@ function createTauriBridge(): DesktopApi {
         reportCommandFailure('set_click_through_safe_height', error),
       )
     },
-    getTekkenStatus: unavailable('getTekkenStatus'), // Rust: placeholder `false` (deteccion invasiva, prohibida)
-    onTekkenStatus: unavailableEvent('onTekkenStatus'),
+    // Detección por nombre de proceso en Rust (tekken_watch.rs); solo lectura.
+    getTekkenStatus: () => invoke<boolean>('get_tekken_status'),
+    onTekkenStatus: (cb: (running: boolean) => void) =>
+      subscribeTauriEvent<boolean>('tekken-status', (payload) => cb(payload)),
     closeWindow: () => {
       invoke<boolean>('close_window').catch((error) => reportCommandFailure('close_window', error))
     },

@@ -704,10 +704,10 @@ pub fn set_hotkey(
     }
 }
 
-/// get-tekken-status. Estado del indicador Tekken en la barra superior.
+/// get-tekken-status. Estado del indicador Tekken (detección por nombre de proceso).
 #[tauri::command]
 pub fn get_tekken_status() -> Result<bool, String> {
-    Ok(false)
+    Ok(crate::tekken_watch::current())
 }
 
 /// set-opacity. Establece la opacidad de la ventana overlay.

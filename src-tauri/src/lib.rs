@@ -14,6 +14,7 @@ pub mod models;
 pub mod practice;
 pub mod video;
 pub mod storage;
+pub mod tekken_watch;
 pub mod updates;
 pub mod win32;
 
@@ -198,6 +199,7 @@ pub fn run() {
             // F4.35: deja constancia de que el diagnóstico está activo (archivo
             // temporal; el EXE es una app gráfica y puede no tener consola).
             micdiag::record("app-start", "mecanismo de diagnostico activo");
+            tekken_watch::spawn(app.handle().clone());
             // Estado compartido por comandos y atajos globales. Debe existir
             // antes de registrar los atajos de práctica.
             app.manage(practice::PracticeState::default());
